@@ -1,0 +1,69 @@
+name: Monitor compatibility
+description: Share a working setup or report a display that Glow cannot control.
+title: "[Monitor] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A working connection is useful too. Please leave out serial numbers, registry exports and raw EDID data. English and Russian are both welcome.
+  - type: input
+    id: model
+    attributes:
+      label: Monitor model
+      placeholder: Dell U2419H
+    validations:
+      required: true
+  - type: input
+    id: connection
+    attributes:
+      label: Connection from PC to display
+      description: Include any dock, adapter, switch or KVM. For a built-in screen, say internal.
+      placeholder: Laptop → USB-C dock → DisplayPort → monitor
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Glow and Windows versions
+      description: Include your GPU and driver version if you know them.
+      placeholder: Glow 1.2.1 portable, Windows 11 24H2
+    validations:
+      required: true
+  - type: dropdown
+    id: ddc
+    attributes:
+      label: DDC/CI in the monitor menu
+      options:
+        - Enabled
+        - Disabled
+        - Could not find the option
+        - Unknown or not applicable
+  - type: dropdown
+    id: brightness
+    attributes:
+      label: Hardware brightness
+      description: Check the brightness number in the monitor's own menu if possible.
+      options:
+        - Changes on the monitor
+        - Slider moves but brightness stays the same
+        - Display listed without brightness control
+        - Display missing
+        - Intermittent or other
+        - Untested
+    validations:
+      required: true
+  - type: dropdown
+    id: warmth
+    attributes:
+      label: Night mode
+      options:
+        - Changes the color
+        - No visible change
+        - Intermittent or other
+        - Untested
+  - type: textarea
+    id: observations
+    attributes:
+      label: What changed the result?
+      description: Mention HDR, Extend or Duplicate, direct cable tests, sleep or reconnects if relevant.
+      placeholder: Works over direct HDMI. Through the dock only night mode works.

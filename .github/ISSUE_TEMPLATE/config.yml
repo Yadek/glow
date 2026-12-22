@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Choose an installer or portable build
+    url: https://github.com/Yadek/glow/releases/latest
+    about: Get the latest stable version for Windows x64.

@@ -1,0 +1,27 @@
+{
+    "version": "1.2.1",
+    "description": "Windows tray controls for external monitor brightness over DDC/CI and per-display night mode.",
+    "homepage": "https://github.com/Yadek/glow",
+    "license": "MIT",
+    "notes": "Quit Glow before updating or uninstalling. Decline in-app updates to keep using the portable build. Turn off Run at startup before removing Glow.",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/Yadek/glow/releases/download/v1.2.1/Glow-1.2.1-portable.exe#/GlowBrightness.exe",
+            "hash": "594707135214b4297d34131ab7646c0df6e794ad83d22943bb82308112586fdb"
+        }
+    },
+    "shortcuts": [
+        [
+            "GlowBrightness.exe",
+            "Glow Brightness"
+        ]
+    ],
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/Yadek/glow/releases/download/v$version/Glow-$version-portable.exe#/GlowBrightness.exe"
+            }
+        }
+    }
+}

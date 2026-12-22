@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+
+PackageIdentifier: Yadek.Glow
+PackageVersion: 1.2.1
+PackageLocale: en-US
+Publisher: Glow
+PublisherUrl: https://github.com/Yadek
+PublisherSupportUrl: https://github.com/Yadek/glow/issues
+PackageName: Glow
+PackageUrl: https://github.com/Yadek/glow
+License: MIT
+LicenseUrl: https://github.com/Yadek/glow/blob/v1.2.1/LICENSE
+ShortDescription: Adjust external monitor brightness and per-display night mode from the Windows system tray.
+Description: |-
+  Change the backlight on one compatible monitor or all of them at once.
+  Hardware brightness requires DDC/CI. Night mode uses display gamma
+  and can work independently on SDR screens without DDC/CI.
+Moniker: glow-brightness
+Tags:
+- brightness
+- ddc-ci
+- display
+- monitor
+- night-mode
+- system-tray
+ReleaseNotesUrl: https://github.com/Yadek/glow/releases/tag/v1.2.1
+ManifestType: defaultLocale
+ManifestVersion: 1.28.0

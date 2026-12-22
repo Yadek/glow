@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>glow-brightness</id>
+    <version>1.2.1</version>
+    <title>Glow - Monitor Brightness</title>
+    <authors>Glow contributors</authors>
+    <projectUrl>https://github.com/Yadek/glow</projectUrl>
+    <iconUrl>https://raw.githubusercontent.com/Yadek/glow/v1.2.1/assets/glow.png</iconUrl>
+    <licenseUrl>https://github.com/Yadek/glow/blob/v1.2.1/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <projectSourceUrl>https://github.com/Yadek/glow</projectSourceUrl>
+    <bugTrackerUrl>https://github.com/Yadek/glow/issues</bugTrackerUrl>
+    <tags>glow-brightness monitor display ddc-ci night-mode tray windows admin</tags>
+    <summary>Adjust external monitor brightness and per-screen night mode from the Windows tray.</summary>
+    <description>Glow changes hardware brightness over DDC/CI on compatible external monitors. Adjust one screen or all of them together. Night mode uses display gamma and may have no effect with HDR.
+
+This package installs the x64 desktop app for all users. Setup launches Glow. Close any running Glow.exe processes before installing or uninstalling. Uninstalling clears the current user's Glow preferences.</description>
+    <releaseNotes>https://github.com/Yadek/glow/releases/tag/v1.2.1</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\chocolateyInstall.ps1" target="tools" />
+  </files>
+</package>

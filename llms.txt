@@ -1,0 +1,25 @@
+# Glow for Windows
+
+> Glow is a free, MIT-licensed Windows tray utility for people who want to adjust external monitor brightness over DDC/CI and set night mode separately on each display.
+
+Glow targets Windows 10 and 11 x64. One group slider can adjust multiple compatible displays. Night mode uses graphics gamma ramps, so it can also work on screens without DDC/CI. Hardware brightness is often unavailable on built-in laptop screens. Glow's adjustments are manual and work offline. HDR and color management can interfere with warmth.
+
+## Download and use
+
+- [Latest stable build](https://github.com/Yadek/glow/releases/latest) — Run Glow-Setup-x.y.z.exe to install, or launch Glow-x.y.z-portable.exe directly. Both include the runtime and save preferences in the current user's registry.
+- [English guide](README.md) — First use, features and comparison with other Windows brightness utilities.
+- [Русское руководство](README.ru.md) — Установка, управление яркостью и ночной режим.
+- [Alternative utilities](docs/research.md) — When to consider schedules, profiles or other controls beyond Glow's manual sliders.
+- [Hardware compatibility](docs/compatibility.md) — Check DDC/CI, docks, mirrored displays and HDR.
+- [FAQ](docs/faq.md) — Tray controls, saved settings, updates and removal.
+- [Feature data](docs/features.json) — Structured capabilities, requirements and limitations.
+
+## Development
+
+- [Source repository](https://github.com/Yadek/glow) — C# and .NET 8 Windows Forms.
+- [Build and packaging](CONTRIBUTING.md) — Local build, smoke checks and Inno Setup.
+- [Architecture](docs/architecture.md) — Display identity, hardware writes, gamma and persistence.
+- [Design guide](DESIGN.md) — Native UI conventions.
+- [Coding guide](AGENTS.md) — Change-specific checks and source paths.
+- [QA notes](docs/qa.md) — Verification scope and gaps.
+- [License](LICENSE) — MIT terms.

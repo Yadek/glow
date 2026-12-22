@@ -1,0 +1,39 @@
+name: Bug report
+description: Report a crash or a problem with controls, settings, installation or updates.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a missing display or a brightness slider that has no effect, the **Monitor compatibility** form collects connection details. You can write in English or Russian.
+  - type: input
+    id: environment
+    attributes:
+      label: Glow version, installation type and Windows version
+      description: For a local build, include the commit. Run winver to check Windows.
+      placeholder: Glow 1.2.1, installer, Windows 10 22H2
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce this?
+      placeholder: |
+        1. Open Glow from the tray.
+        2. Change …
+        3. Reopen …
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+      description: Include the exact error text and how often the issue occurs.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Display and input details
+      description: For layout or accessibility issues, include display count, scaling, theme, language and input method. Crop private details from screenshots.

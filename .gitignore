@@ -18,3 +18,4 @@ artifacts/
 Thumbs.db
 desktop.ini
 captures/
+tools/node_modules/

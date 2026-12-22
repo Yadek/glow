@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="456" height="134" viewBox="0 0 456 134"><rect width="456" height="134" fill="#0c0d0f"/><g transform="translate(12 12)"><g transform="translate(-12 -2) scale(.52)"><g fill="#f6f7f8">
+    <rect x="28" y="48" width="6" height="126" rx="3" opacity=".36"/>
+    <rect x="48" y="48" width="9" height="126" rx="4.5" opacity=".50"/>
+    <rect x="71" y="48" width="12" height="126" rx="6" opacity=".63"/>
+    <rect x="97" y="48" width="16" height="126" rx="8" opacity=".76"/>
+    <rect x="127" y="48" width="22" height="126" rx="9" opacity=".9"/>
+    <path d="M170 48h43a16 16 0 0 1 16 16v94a16 16 0 0 1-16 16h-43a8 8 0 0 1-8-8V56a8 8 0 0 1 8-8Z"/>
+  </g>
+<rect x="76" y="195" width="104" height="16" rx="8" fill="#f6f7f8"/></g><g transform="translate(139 0)"><g fill="none" stroke="#f6f7f8" stroke-width="15">
+  <path d="M81 33 C77 20 64 12 48 12 C24 12 9 29 9 53 C9 77 25 94 48 94 C69 94 84 80 84 56 H49 M108 6 V100"/>
+  <circle cx="160" cy="67" r="27"/>
+  <path fill="#f6f7f8" stroke="none" d="M197 34H213L224 81L238 34H252L266 81L277 34H293L274 100H258L245 56L232 100H216Z"/>
+</g></g></g></svg>

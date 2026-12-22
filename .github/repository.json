@@ -1,0 +1,10 @@
+{
+  "description": "Control external monitor brightness from the Windows system tray. Adjust compatible displays together or separately via DDC/CI, with per-monitor night mode and a portable EXE.",
+  "homepage": "https://github.com/Yadek/glow/releases/latest",
+  "topics": [
+    "windows", "windows-10", "windows-11", "brightness", "brightness-control",
+    "brightness-slider", "monitor-brightness", "external-monitor", "multi-monitor",
+    "ddc-ci", "system-tray", "night-light", "portable-app", "csharp", "dotnet", "winforms"
+  ],
+  "socialPreview": "assets/social-preview.png"
+}

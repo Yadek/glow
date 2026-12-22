@@ -1,0 +1,104 @@
+{
+  "name": "Glow",
+  "description": "Windows system tray utility for external monitor brightness over DDC/CI and per-display night mode.",
+  "scope": "Source tree in this revision. Published builds can differ.",
+  "repository": "https://github.com/Yadek/glow",
+  "license": "MIT",
+  "platform": {
+    "operatingSystems": ["Windows 10", "Windows 11"],
+    "runtimeIdentifier": "win-x64",
+    "framework": "net8.0-windows",
+    "ui": "Windows Forms",
+    "languages": ["en", "ru"],
+    "fallbackLanguage": "en"
+  },
+  "downloads": {
+    "stable": "https://github.com/Yadek/glow/releases/latest",
+    "allReleases": "https://github.com/Yadek/glow/releases",
+    "runtimeBundled": true,
+    "installer": {
+      "filePattern": "Glow-Setup-{version}.exe",
+      "instructions": "Run Setup, approve elevation and choose startup preferences."
+    },
+    "portable": {
+      "filePattern": "Glow-{version}-portable.exe",
+      "instructions": "Run the downloaded file directly. Replace it manually to stay portable.",
+      "preferencesSharedWithInstaller": true
+    }
+  },
+  "capabilities": {
+    "hardwareBrightness": {
+      "requiresInternet": false,
+      "scheduledAdjustments": false,
+      "targets": ["individual display", "all compatible displays"],
+      "rangePercent": [0, 100],
+      "mechanism": "Windows Monitor Configuration API (Dxva2)",
+      "requires": ["DDC/CI brightness support", "working read and write path to the monitor"],
+      "limitations": [
+        "Built-in laptop panels often lack the required control.",
+        "A dock, adapter or KVM can prevent DDC/CI access.",
+        "Only the first compatible physical monitor behind a logical display is controlled.",
+        "While individual levels differ, the group control can show the previous group target."
+      ],
+      "source": "src/Glow/Monitors/BrightnessMonitor.cs"
+    },
+    "nightMode": {
+      "requiresInternet": false,
+      "targets": ["individual display", "all displays"],
+      "intensityPercent": [0, 100],
+      "mechanism": "SetDeviceGammaRamp",
+      "requiresDdcCi": false,
+      "persistedPerDisplay": true,
+      "reapplyEvents": ["startup", "resume", "display settings change", "session unlock", "console reconnect"],
+      "limitations": [
+        "Driver support varies and behavior in HDR is undefined.",
+        "Color utilities can overwrite the gamma ramp.",
+        "Switching ports can change a display's settings key."
+      ],
+      "source": "src/Glow/NightShift/NightMode.cs"
+    },
+    "controls": {
+      "manualRescan": "F5",
+      "nightModePage": "Open Night mode in the footer. Escape returns to brightness.",
+      "brightnessPercentEntry": true,
+      "sliderStepPercent": { "arrowKey": 1, "pageKey": 10, "wheel": 5 },
+      "sliderLimits": ["Home", "End"],
+      "themes": ["Windows light", "Windows dark", "Windows high contrast"],
+      "source": "src/Glow/UI/BrightnessPopup.Rows.cs"
+    },
+    "tray": {
+      "leftClick": "Toggle display controls",
+      "middleClick": "Toggle night mode on all displays",
+      "rightClick": "Open the tray menu",
+      "optionalStartup": true,
+      "optionalAnimation": true,
+      "respectsReducedMotion": true,
+      "source": "src/Glow/UI/TrayContext.cs"
+    },
+    "updates": {
+      "channel": "GitHub Releases, stable",
+      "manualCheck": true,
+      "startupCheckOnStable": true,
+      "startupCheckOnPrerelease": false,
+      "installerVerification": "SHA-256 when published by GitHub",
+      "requiresConfirmation": true,
+      "delivery": "Setup executable, including when launched from the portable build",
+      "source": "src/Glow/Update/Updater.cs"
+    }
+  },
+  "preferences": {
+    "registry": "HKCU\\Software\\Glow",
+    "startupValue": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\Glow",
+    "source": "src/Glow/Settings/AppSettings.cs"
+  },
+  "documentation": {
+    "base": "repository root",
+    "overview": "README.md",
+    "overviewRussian": "README.ru.md",
+    "comparison": "docs/research.md",
+    "compatibility": "docs/compatibility.md",
+    "faq": "docs/faq.md",
+    "build": "CONTRIBUTING.md",
+    "architecture": "docs/architecture.md"
+  }
+}

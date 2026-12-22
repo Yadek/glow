@@ -1,76 +1,96 @@
 # Contributing to Glow
 
-Bug reports, monitor compatibility notes and pull requests are all welcome.
+A monitor report can narrow down a hardware issue without a code change. [Choose a report form](https://github.com/Yadek/glow/issues/new/choose) for a working or failing setup, a bug or a feature request. English and Russian are both welcome. For questions, open a blank issue.
 
-The most useful thing you can send is a **compatibility report**: your monitor model, how it is connected, and whether the brightness slider showed up. DDC/CI support varies wildly between panels, and there is no way to know without real hardware.
+Include the monitor model and the complete path from computer to display. A comparison like “direct HDMI works, USB-C dock to HDMI fails” is particularly helpful. Check [brightness and night mode separately](docs/compatibility.md), and leave private device identifiers out of reports.
 
-Open an [issue](https://github.com/Yadek/glow/issues/new) for anything — questions included.
+## Build and run
 
-## Tech stack
-
-| Area           | Choice                                              |
-| -------------- | --------------------------------------------------- |
-| Language       | C# / .NET 8                                          |
-| UI             | WinForms — frameless, hand-drawn dark popup          |
-| Brightness API | Win32 DDC/CI P/Invoke (`Dxva2.dll`)                 |
-| Night mode     | Per-display gamma ramps (`gdi32.dll`)               |
-| Monitor names  | EDID parsed from the registry (no WMI)              |
-| Packaging      | Self-contained single-file exe                      |
-| Installer      | Inno Setup 6                                         |
-| CI/CD          | GitHub Actions → build, package, publish a Release  |
-
-## Building from source
-
-Requires the **.NET 8 SDK** and, for the installer, **Inno Setup 6**.
+Use Windows 10 or 11 x64 and the [.NET 8 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/8.0). Run the commands from the repository root in PowerShell. If you plan to submit a pull request, clone your fork instead.
 
 ```powershell
-# Publish the self-contained single-file exe
+git clone https://github.com/Yadek/glow.git
+cd glow
+git switch -c fix/describe-your-change
+dotnet build Glow.sln -c Release
+dotnet run --project src/Glow/Glow.csproj -c Release
+```
+
+Exit any running copy first. A named mutex keeps a second copy from opening. The application starts in the notification area and uses the same per-user settings as a release build. Use a separate Windows test account for migration or uninstall tests.
+
+On macOS or Linux you can check compilation with `dotnet build Glow.sln -c Release -p:EnableWindowsTargeting=true`. The tray UI and native display APIs require Windows to run.
+
+## Find the relevant code
+
+| Task | Start here |
+| --- | --- |
+| Display detection and hardware brightness | [Monitors](src/Glow/Monitors) and [Win32 interop](src/Glow/Native/NativeMethods.cs) |
+| Per-display warmth, sleep and session changes | [NightMode](src/Glow/NightShift/NightMode.cs) and [TrayContext](src/Glow/UI/TrayContext.cs) |
+| Sliders, tray and settings UI | [UI](src/Glow/UI), [design guide](DESIGN.md) and [English/Russian strings](src/Glow/Localization/Strings.cs) |
+| Persistence and login | [AppSettings](src/Glow/Settings/AppSettings.cs) and [StartupManager](src/Glow/Startup/StartupManager.cs) |
+| Updates and packaging | [Updater](src/Glow/Update/Updater.cs), [installer](installer/glow.iss) and [build workflow](.github/workflows/build.yml) |
+
+The [architecture guide](docs/architecture.md) explains how the display cache, native handles, write queue and registry settings fit together.
+
+## Verify the change
+
+The [display tests](tests/Glow.Displays/Glow.Displays.csproj) simulate native calls and run on .NET 8 across platforms. The [updater tests](tests/Glow.Updates/Glow.Updates.csproj) use offline responses and a fixed fixture version. The [WinForms smoke harness](tests/Glow.Smoke/Glow.Smoke.csproj) runs on Windows with simulated display data. Hardware checks still need real displays.
+
+```powershell
+dotnet run --project tests/Glow.Displays -c Release
+dotnet run --project tests/Glow.Updates -c Release
+dotnet run --project tests/Glow.Updates -c Release -p:Version=1.2.1-beta.1 -- preview
+dotnet run --project tests/Glow.Smoke -c Release
+git diff --check
+```
+
+Choose the Windows checks that exercise your change. Record the environment, what you tried, the result and any checks you could not run. See the [QA notes](docs/qa.md) for coverage.
+
+- **UI** — test one screen, several screens and long names. Try both languages and themes, keyboard focus, reduced motion and Windows scaling from 100% to 250%.
+- **Brightness** — compare the value in the monitor's own menu after a rapid drag. Test a display without DDC/CI, a rescan and a disconnect during use.
+- **Night mode** — try different states on two screens. Check sleep, unlock, normal exit and restart.
+- **Settings or updates** — test an existing profile, startup on and off, a declined update and a failed network request. Keep portable and installed scenarios separate.
+
+## Regenerate brand artwork
+
+For artwork changes, use Node.js and npm from the repository root. On Windows you can use the installed Segoe UI fonts. Review the rendered text, icon edges and changed files before including regenerated assets in a pull request.
+
+```powershell
+npm install --prefix tools --no-save "@resvg/resvg-js@2.6.2"
+node tools/brand.mjs
+```
+
+The WinForms application itself builds without Node.js.
+
+## Package locally
+
+Publish the self-contained Windows executable. For a cross-build, append `-p:EnableWindowsTargeting=true` to the publish command.
+
+```powershell
 dotnet publish src/Glow/Glow.csproj -c Release -r win-x64 `
   --self-contained true -p:PublishSingleFile=true -o publish
-
-# Build the installer
-& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\glow.iss `
-  "/DSourceExe=$PWD\publish\Glow.exe"
-# -> installer\Output\Glow-Setup-1.0.0.exe
 ```
 
-The tray icon is drawn at runtime; the `.exe` icon (`src/Glow/glow.ico`) is committed and can be regenerated from the logo with `tools/Make-Icon.ps1`.
+The portable binary is `publish/Glow.exe`. To package it on Windows, install a recent [Inno Setup 6](https://jrsoftware.org/isinfo.php) with [x64compatible support](https://jrsoftware.org/inno-setup/documentation/topic_archidentifiers.htm). Adjust the compiler path if necessary. Pass the application version to Setup so a local installer matches the executable.
 
-## Releasing
-
-Push a version tag and CI builds the exe, packages the installer and attaches both to a new GitHub Release:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
+```powershell
+$version = dotnet msbuild src/Glow/Glow.csproj -nologo -getProperty:Version
+$numeric = ($version -split '-')[0]
+$iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+& $iscc "/DAppVersion=$version" "/DAppVersionNumeric=$numeric" `
+  "/DSourceExe=$PWD\publish\Glow.exe" "installer\glow.iss"
 ```
 
-Tags containing `-beta` are published as prereleases and are never offered to stable installs by the updater.
+The output is `installer/Output/Glow-Setup-<version>.exe`. Compiling Setup does not install it. Running Setup can close a running Glow process.
 
-## Repository layout
+## Submit a pull request
 
-```
-glow/
-├─ src/Glow/            # application source
-│  ├─ Native/           # Win32 / DDC-CI / gamma / DPI P/Invoke
-│  ├─ Monitors/         # display discovery, EDID names, DDC brightness
-│  ├─ NightShift/       # per-display night mode (gamma ramps)
-│  ├─ Settings/         # HKCU settings, incl. per-display state
-│  ├─ Localization/     # EN/RU strings
-│  ├─ Startup/          # HKCU autostart toggle
-│  ├─ Update/           # GitHub release check (manual in beta builds)
-│  ├─ UI/               # tray icon, popup, slider, glyphs, theme
-│  └─ glow.ico
-├─ installer/glow.iss   # Inno Setup script
-├─ tools/Make-Icon.ps1  # icon generator
-├─ assets/glow.svg      # source logo
-└─ .github/workflows/   # CI/CD
-```
+Describe what changes for the user and how to reproduce it. For UI work, include before and after images where possible. Identify the OS, language, display scale and whether the images use simulated data.
 
-## Documentation
+Keep [English](README.md) and [Russian](README.ru.md) documentation in sync. Update [feature metadata](docs/features.json) and the [FAQ](docs/faq.md) when behavior changes. By contributing, you agree to license your work under the [MIT license](LICENSE).
 
-The README exists in two languages — [`README.md`](README.md) (English) and [`README.ru.md`](README.ru.md) (Russian). They are kept in sync section by section; if you change one, please mirror the change in the other. UI strings live in `src/Glow/Localization/Strings.cs`.
+## Release notes for maintainers
 
-## License
+The [release configuration](.github/release.yml) groups merged pull requests by the `enhancement`, `bug` and `documentation` labels, with a fallback for other changes. Use a PR title that makes sense in the changelog.
 
-By contributing you agree that your contributions are licensed under the [MIT License](LICENSE).
+Version tags such as `vX.Y.Z` trigger release automation. A suffix such as `-beta.1` denotes a prerelease and suppresses automatic checks on startup. Verify branch artifacts, upgrade behavior, both download names and the [distribution notes](docs/distribution.md) before publishing an approved release. An ordinary contribution needs no version tag.
