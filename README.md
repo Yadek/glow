@@ -8,7 +8,7 @@ Drag one slider to dim every screen, or adjust just the bright one. Glow changes
 
 <a href="https://github.com/Yadek/glow/releases/latest"><img src="assets/download-en.png" width="276" alt="Download Glow for Windows — installer or portable EXE"></a>
 
-**Windows 10 and 11 x64** · Free and open source · No separate .NET install
+Free and open source for **Windows 10 and 11 x64**. Both downloads include .NET.
 
 The download opens the latest stable release. **This branch previews the redesign.** Version 1.2.1 still has the previous interface.
 
@@ -41,9 +41,9 @@ The download opens the latest stable release. **This branch previews the redesig
 
 **No brightness slider?** Enable DDC/CI in your monitor’s own menu. Press F5 in the new panel or restart Glow. Test a direct HDMI or DisplayPort cable if a dock, adapter or KVM is in the path. For a built-in laptop screen, try Windows brightness settings.
 
-**No warmth?** Night mode uses graphics gamma ramps, so it can work without DDC/CI. HDR, Windows Night light and other color tools can interfere. Glow reapplies saved warmth after sleep or unlock. The display controls whether its backlight setting persists.
+**No warmth?** Night mode uses graphics gamma ramps, so it can work without DDC/CI. HDR, Windows Night light and other color tools can interfere. Glow reapplies saved warmth when the PC wakes or you sign back in. The display controls whether its backlight setting persists.
 
-[Check your hardware](docs/compatibility.md) · [More answers](docs/faq.md) · [Report your monitor](https://github.com/Yadek/glow/issues/new/choose)
+Still stuck? [Check the cable and display](docs/compatibility.md), [read the FAQ](docs/faq.md) or [report your setup](https://github.com/Yadek/glow/issues/new/choose).
 
 ## Which brightness utility fits?
 
@@ -60,4 +60,4 @@ Looking for a ClickMonitorDDC alternative? Glow covers manual brightness. Compar
 
 With the .NET 8 SDK on Windows, run `dotnet build Glow.sln -c Release`. Glow uses C# and WinForms. [Build and test instructions](CONTRIBUTING.md) cover the portable executable, installer and Windows captures.
 
-[Architecture](docs/architecture.md) · [Design](DESIGN.md) · [Verification](docs/qa.md) · [Feature data](docs/features.json) · [MIT license](LICENSE)
+[Architecture](docs/architecture.md) &nbsp; / &nbsp; [Design](DESIGN.md) &nbsp; / &nbsp; [Verification](docs/qa.md) &nbsp; / &nbsp; [Feature data](docs/features.json) &nbsp; / &nbsp; [MIT license](LICENSE)

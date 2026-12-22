@@ -8,7 +8,7 @@
 
 <a href="https://github.com/Yadek/glow/releases/latest"><img src="assets/download-ru.png" width="276" alt="Скачать Glow для Windows — установщик или портативная версия"></a>
 
-**Windows 10 и 11 x64** · Бесплатно, с открытым кодом · .NET уже в комплекте
+Бесплатная программа с открытым кодом для **Windows 10 и 11 x64**. В обе версии уже входит .NET.
 
 Кнопка ведёт на последний стабильный выпуск. **В этой ветке показан новый дизайн.** В версии 1.2.1 пока прежний интерфейс.
 
@@ -43,7 +43,7 @@
 
 **Цвета не меняются?** Ночной режим использует гамма-кривые видеокарты и может работать без DDC/CI. Ему могут мешать HDR, ночной свет Windows и другие программы цветокоррекции. Glow восстанавливает теплоту после сна и разблокировки. Сохранение яркости подсветки зависит от монитора.
 
-[Проверить совместимость](docs/compatibility.md) · [Другие вопросы](docs/faq.md) · [Сообщить о своём мониторе](https://github.com/Yadek/glow/issues/new/choose)
+Не помогло? [Проверьте подключение](docs/compatibility.md), [загляните в FAQ](docs/faq.md) или [расскажите о своём мониторе](https://github.com/Yadek/glow/issues/new/choose).
 
 ## Какую утилиту выбрать
 
@@ -60,4 +60,4 @@
 
 В Windows с установленным .NET 8 SDK выполните `dotnet build Glow.sln -c Release`. Glow написан на C# и WinForms. В [руководстве для разработчиков](CONTRIBUTING.md) описаны сборка портативной версии и установщика, тесты и подготовка снимков на Windows.
 
-[Архитектура](docs/architecture.md) · [Дизайн](DESIGN.md) · [Результаты проверок](docs/qa.md) · [Описание функций](docs/features.json) · [Лицензия MIT](LICENSE)
+[Архитектура](docs/architecture.md) &nbsp; / &nbsp; [Дизайн](DESIGN.md) &nbsp; / &nbsp; [Результаты проверок](docs/qa.md) &nbsp; / &nbsp; [Описание функций](docs/features.json) &nbsp; / &nbsp; [Лицензия MIT](LICENSE)
