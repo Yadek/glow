@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Same WinForms controls, with deterministic inputs and no registry or display writes. -->
+    <Compile Include="../../src/Glow/UI/*.cs" Exclude="../../src/Glow/UI/TrayContext.cs" />
+    <Compile Include="../../src/Glow/Native/NativeMethods.cs;../../src/Glow/Localization/Strings.cs" />
+  </ItemGroup>
+</Project>
