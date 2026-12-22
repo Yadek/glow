@@ -95,6 +95,11 @@ russian.AutostartGroup=Автозагрузка:
 russian.AdditionalIcons=Дополнительные ярлыки:
 
 [Code]
+const
+  ProcessAccess = $00101001; // SYNCHRONIZE | QUERY_LIMITED_INFORMATION | TERMINATE
+var
+  RestartGlow: Boolean;
+
 // Query and close through the same handle. A PID can be reused between
 // enumerating processes and opening one, and other apps also use Glow.exe.
 function OpenProcess(Access: Cardinal; Inherit: BOOL; PID: Cardinal): THandle;
@@ -110,8 +115,6 @@ function CloseHandle(Handle: THandle): BOOL;
   external 'CloseHandle@kernel32.dll stdcall';
 
 procedure CloseInstalledGlow;
-const
-  ProcessAccess = $00101001; // SYNCHRONIZE | QUERY_LIMITED_INFORMATION | TERMINATE
 var
   Locator, Services, Matches, Item: Variant;
   I: Integer;
@@ -149,9 +152,6 @@ begin
     Log('Could not check running instances: ' + GetExceptionMessage);
   end;
 end;
-
-var
-  RestartGlow: Boolean;
 
 function RelaunchAfterUpdate: Boolean;
 begin
