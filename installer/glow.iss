@@ -62,23 +62,23 @@ Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Registry]
-; Silent autostart for the current user. Quoted path handles spaces in {app}.
+; Never change a user's startup preference during an unattended update.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
     ValueType: string; ValueName: "Glow"; ValueData: """{app}\{#AppExe}"""; \
-    Tasks: autostart; Flags: uninsdeletevalue
+    Tasks: autostart; Check: not WizardSilent; Flags: uninsdeletevalue
 
 [Run]
 ; Interactive install: optional "launch now" checkbox on the finish page.
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; \
     Flags: nowait postinstall skipifsilent runasoriginaluser
-; Silent install (used by the in-app auto-updater): always relaunch as the user.
-Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: WizardSilent
+; Only the in-app updater should relaunch. Fresh unattended installs stay quiet.
+Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: RelaunchAfterUpdate
 ; Refresh the shell icon cache so the updated icon shows immediately.
 Filename: "{sys}\ie4uinit.exe"; Parameters: "-show"; Flags: runhidden runasoriginaluser skipifdoesntexist
 
 [UninstallRun]
-; Make sure the running instance is closed before files are removed.
-Filename: "{cmd}"; Parameters: "/C taskkill /IM {#AppExe} /F"; Flags: runhidden; RunOnceId: "KillGlow"
+; Supersede the old name-wide taskkill in existing append-only uninstall logs.
+Filename: "{cmd}"; Parameters: "/D /C exit 0"; Flags: runhidden; RunOnceId: "KillGlow"
 
 [UninstallDelete]
 ; Wipe any leftover per-user config and the (now empty) install folder.
@@ -95,13 +95,79 @@ russian.AutostartGroup=Автозагрузка:
 russian.AdditionalIcons=Дополнительные ярлыки:
 
 [Code]
-// Close a running Glow before overwriting its files (e.g. during auto-update).
+// Query and close through the same handle. A PID can be reused between
+// enumerating processes and opening one, and other apps also use Glow.exe.
+function OpenProcess(Access: Cardinal; Inherit: BOOL; PID: Cardinal): THandle;
+  external 'OpenProcess@kernel32.dll stdcall';
+function QueryFullProcessImageName(Process: THandle; Flags: Cardinal;
+  Buffer: String; var Count: Cardinal): BOOL;
+  external 'QueryFullProcessImageNameW@kernel32.dll stdcall';
+function TerminateProcess(Process: THandle; ExitCode: Cardinal): BOOL;
+  external 'TerminateProcess@kernel32.dll stdcall';
+function WaitForSingleObject(Handle: THandle; Timeout: Cardinal): Cardinal;
+  external 'WaitForSingleObject@kernel32.dll stdcall';
+function CloseHandle(Handle: THandle): BOOL;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+procedure CloseInstalledGlow;
+const
+  ProcessAccess = $00101001; // SYNCHRONIZE | QUERY_LIMITED_INFORMATION | TERMINATE
+var
+  Locator, Services, Matches, Item: Variant;
+  I: Integer;
+  Handle: THandle;
+  Count: Cardinal;
+  Target, Image: String;
+begin
+  Target := ExpandConstant('{app}\{#AppExe}');
+  if not FileExists(Target) then Exit;
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Services := Locator.ConnectServer('.', 'root\cimv2');
+    Matches := Services.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''{#AppExe}''');
+    for I := 0 to Matches.Count - 1 do begin
+      Item := Matches.ItemIndex(I);
+      Handle := OpenProcess(ProcessAccess, False, Item.ProcessId);
+      if Handle <> 0 then begin
+        try
+          Count := 32768;
+          SetLength(Image, Count);
+          if QueryFullProcessImageName(Handle, 0, Image, Count) then begin
+            SetLength(Image, Count);
+            if CompareText(Image, Target) = 0 then begin
+              Log('Closing ' + Target);
+              if TerminateProcess(Handle, 0) then WaitForSingleObject(Handle, 5000);
+            end;
+          end;
+        finally
+          CloseHandle(Handle);
+        end;
+      end;
+    end;
+  except
+    // Let Inno handle locked files if WMI is unavailable.
+    Log('Could not check running instances: ' + GetExceptionMessage);
+  end;
+end;
+
+var
+  RestartGlow: Boolean;
+
+function RelaunchAfterUpdate: Boolean;
+begin
+  Result := RestartGlow;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
-  ResultCode: Integer;
+  UpdateFlag: String;
 begin
-  Exec(ExpandConstant('{cmd}'), '/C taskkill /IM Glow.exe /F', '',
-    SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  // Updaters through 1.2.1 omit the switch. Detect an existing installation
+  // before copying any files. Package managers can override with /GLOWUPDATE=0.
+  UpdateFlag := ExpandConstant('{param:GLOWUPDATE|}');
+  RestartGlow := WizardSilent and ((UpdateFlag = '1') or
+    ((UpdateFlag = '') and FileExists(ExpandConstant('{app}\{#AppExe}'))));
+  CloseInstalledGlow;
   Result := '';
 end;
 
@@ -111,6 +177,7 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
   begin
+    CloseInstalledGlow;
     RegDeleteValue(HKEY_CURRENT_USER,
       'Software\Microsoft\Windows\CurrentVersion\Run', 'Glow');
     RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, 'Software\Glow');

@@ -37,7 +37,7 @@ jobs:
         id: ver
         shell: pwsh
         run: |
-          $ref = "${{ github.ref }}"
+          $ref = $env:GITHUB_REF
           if ($ref -like 'refs/tags/v*') {
             $v = $ref -replace '^refs/tags/v', ''
           } else {
@@ -74,6 +74,11 @@ jobs:
             "/DAppVersion=${{ steps.ver.outputs.version }}" `
             "/DAppVersionNumeric=${{ steps.ver.outputs.numeric }}" `
             "/DSourceExe=$PWD\publish\Glow.exe"
+
+      - name: Test installation, upgrade and removal on a clean Windows runner
+        shell: pwsh
+        timeout-minutes: 8
+        run: ./packaging/Test-Installer.ps1 -Installer (Get-Item 'installer/Output/Glow-Setup-*.exe').FullName
 
       - name: Stage portable exe
         shell: pwsh
