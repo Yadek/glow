@@ -2,109 +2,110 @@ using Glow.Native;
 
 namespace Glow.Monitors;
 
-// One DDC/CI-capable physical monitor. Wraps a native PHYSICAL_MONITOR handle.
-// DDC writes are slow, so RequestPercent applies them on a background thread and
-// only keeps the latest value, so dragging the slider never blocks the UI.
+// One worker per physical monitor. Native calls may stall, so no thread holds
+// the state lock during a DDC/CI call or waits for a handle on the UI thread.
 public sealed class BrightnessMonitor : IDisposable
 {
-    private NativeMethods.PHYSICAL_MONITOR _physical;
-    private bool _disposed;
-
+    private readonly NativeMethods.PHYSICAL_MONITOR _physical;
     private readonly object _gate = new();
-    private int _pending = -1;
-    private bool _running;
+    private uint _current;
+    private int? _requested;
+    private bool _pending;
+    private Task? _writer;
+    private Task? _closing;
 
     public uint Minimum { get; }
     public uint Maximum { get; }
-    public uint Current { get; private set; }
+    public uint Current { get { lock (_gate) return _current; } }
 
-    private BrightnessMonitor(
-        NativeMethods.PHYSICAL_MONITOR physical,
-        uint min, uint current, uint max)
+    /// <summary>Raised on the writer thread if the final requested setting failed.</summary>
+    public event Action? WriteFailed;
+
+    private BrightnessMonitor(NativeMethods.PHYSICAL_MONITOR physical, uint min, uint current, uint max)
     {
         _physical = physical;
         Minimum = min;
-        Current = current;
+        _current = current;
         Maximum = max;
     }
 
-    // Returns null when the display doesn't expose DDC/CI brightness. The display
-    // name comes from EDID via DisplayCatalog, so it isn't needed here.
+    // Ownership transfers only on success. The enumerator releases unused handles.
     internal static BrightnessMonitor? TryCreate(NativeMethods.PHYSICAL_MONITOR physical)
     {
         if (!NativeMethods.GetMonitorBrightness(
                 physical.hPhysicalMonitor, out uint min, out uint cur, out uint max)
-            || max <= min)
+            || max <= min || cur < min || cur > max)
         {
-            // Not supported (e.g. most laptop internal panels) — release and skip.
-            NativeMethods.DestroyPhysicalMonitors(1, new[] { physical });
             return null;
         }
-
         return new BrightnessMonitor(physical, min, cur, max);
     }
 
-    // Brightness as 0–100% of the monitor's supported range.
+    // Reopening mid-drag should show the latest request, even while the worker
+    // is still applying an earlier one. A failed final write restores the last
+    // successfully applied value, normalized to the monitor's actual range.
     public int Percent
     {
         get
         {
-            uint range = Maximum - Minimum;
-            return range == 0 ? 0 : (int)Math.Round((Current - Minimum) * 100.0 / range);
+            lock (_gate)
+            {
+                return _requested ?? (int)Math.Round((_current - Minimum) * 100.0 / (Maximum - Minimum));
+            }
         }
     }
 
-    // Queue a new brightness (0–100). Returns at once; the write runs in the background.
     public void RequestPercent(int percent)
     {
         lock (_gate)
         {
-            if (_disposed) return;
-            _pending = Math.Clamp(percent, 0, 100);
-            if (_running) return;
-            _running = true;
+            if (_closing is not null) return;
+            _requested = Math.Clamp(percent, 0, 100);
+            _pending = true;
+            _writer ??= Task.Run(DrainWrites);
         }
-        ThreadPool.QueueUserWorkItem(_ => DrainWrites());
     }
 
     private void DrainWrites()
     {
         while (true)
         {
-            int value;
+            int percent;
             lock (_gate)
             {
-                if (_disposed || _pending < 0)
-                {
-                    _running = false;
-                    return;
-                }
-                value = _pending;
-                _pending = -1;
+                percent = _requested!.Value;
+                _pending = false;
             }
-            ApplyPercent(value);
+
+            uint value = (uint)Math.Round(Minimum + (Maximum - Minimum) * (percent / 100.0));
+            bool applied = NativeMethods.SetMonitorBrightness(_physical.hPhysicalMonitor, value);
+
+            Action? failed;
+            lock (_gate)
+            {
+                if (applied) _current = value;
+                if (_pending) continue;
+
+                _requested = null;
+                _writer = null;
+                failed = applied || _closing is not null ? null : WriteFailed;
+            }
+            failed?.Invoke();
+            return;
         }
     }
 
-    private void ApplyPercent(int percent)
-    {
-        uint value = (uint)Math.Round(Minimum + (Maximum - Minimum) * (percent / 100.0));
-        value = Math.Clamp(value, Minimum, Maximum);
-        if (NativeMethods.SetMonitorBrightness(_physical.hPhysicalMonitor, value))
-        {
-            Current = value;
-        }
-    }
-
-    public void Dispose()
+    // Stop accepting requests immediately. Finish all accepted work, including
+    // the last pending value, before freeing the handle exactly once.
+    internal Task CloseAsync()
     {
         lock (_gate)
         {
-            if (_disposed) return;
-            _disposed = true;
+            return _closing ??= (_writer ?? Task.CompletedTask).ContinueWith(
+                _ => NativeMethods.DestroyPhysicalMonitors(1, new[] { _physical }),
+                TaskScheduler.Default);
         }
-        // Let any in-flight DDC/CI write finish before we destroy the handle.
-        SpinWait.SpinUntil(() => { lock (_gate) { return !_running; } }, 500);
-        NativeMethods.DestroyPhysicalMonitors(1, new[] { _physical });
     }
+
+    public void Dispose() => _ = CloseAsync();
 }

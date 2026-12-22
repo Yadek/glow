@@ -16,6 +16,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+      - run: dotnet run --project tests/Glow.Displays -c Release
+      - run: dotnet run --project tests/Glow.Updates -c Release
+      - run: dotnet run --project tests/Glow.Updates -c Release -p:Version=1.2.1-beta.1 -- preview
       - run: dotnet run --project tests/Glow.Smoke -c Release
       - uses: actions/upload-artifact@v4
         if: always()

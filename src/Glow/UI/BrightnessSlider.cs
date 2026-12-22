@@ -1,165 +1,143 @@
-using System.Drawing;
 using System.Drawing.Drawing2D;
 
 namespace Glow.UI;
 
-// Owner-drawn 0–100 slider used instead of the native TrackBar (which ignores
-// the dark theme). Draws relative to its own size, so any DPI works. Colours are
-// read from Theme at paint time so a theme switch is picked up on the next open.
-public sealed class BrightnessSlider : Control
+internal sealed class BrightnessSlider : Control
 {
     private int _value;
-    private bool _dragging;
-    private bool _muted;
+    private bool _hot;
+    private bool _drag;
+    private int _wheel;
 
     public event EventHandler? ValueChanged;
-
-    /// <summary>Colour of the filled part. Defaults to the Windows accent colour.</summary>
-    public Color? FillColor { get; set; }
-
-    /// <summary>Draws the slider greyed out (used for a display whose night mode is off).</summary>
-    public bool Muted
-    {
-        get => _muted;
-        set
-        {
-            if (_muted == value) return;
-            _muted = value;
-            Invalidate();
-        }
-    }
-
-    public BrightnessSlider()
-    {
-        SetStyle(ControlStyles.AllPaintingInWmPaint
-               | ControlStyles.OptimizedDoubleBuffer
-               | ControlStyles.ResizeRedraw
-               | ControlStyles.UserPaint, true);
-        TabStop = false;
-    }
-
+    public bool IsWarmth { get; init; }
+    public bool Muted { get; set; }
     public int Value
     {
         get => _value;
         set
         {
-            int v = Math.Clamp(value, 0, 100);
-            if (v == _value) return;
-            _value = v;
-            Invalidate();
+            if (_value == Math.Clamp(value, 0, 100)) return;
+            SetValueQuiet(value);
             ValueChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
-    /// <summary>Sets the value without raising ValueChanged (used when building the popup).</summary>
+    public BrightnessSlider()
+    {
+        DoubleBuffered = ResizeRedraw = TabStop = true;
+        SetStyle(ControlStyles.Selectable, true);
+        AccessibleRole = AccessibleRole.Slider;
+        Cursor = Cursors.Hand;
+    }
+
     public void SetValueQuiet(int value)
     {
         _value = Math.Clamp(value, 0, 100);
         Invalidate();
+        if (IsHandleCreated)
+            AccessibilityNotifyClients(AccessibleEvents.ValueChange, -1);
     }
 
-    private int ThumbDiameter => Math.Min(Height, Width);
-    private int Usable => Math.Max(1, Width - ThumbDiameter);
+    protected override AccessibleObject CreateAccessibilityInstance() => new SliderInfo(this);
 
-    private int ValueToX(int value) => (ThumbDiameter / 2) + (int)Math.Round(Usable * (value / 100.0));
-
-    private int XToValue(int x)
+    private sealed class SliderInfo(BrightnessSlider owner) : ControlAccessibleObject(owner)
     {
-        int radius = ThumbDiameter / 2;
-        double ratio = (x - radius) / (double)Usable;
-        return Math.Clamp((int)Math.Round(ratio * 100), 0, 100);
+        public override string? Value
+        {
+            get => owner.Value + "%";
+            set
+            {
+                if (owner.Enabled && int.TryParse(value?.TrimEnd('%'), out int v))
+                    owner.Value = v;
+            }
+        }
+        public override AccessibleStates State => base.State | AccessibleStates.Focusable;
     }
+
+    private float End => Height * .375f;
+    private float Run => Math.Max(1f, Width - End * 2);
+    private int At(int x) => (int)Math.Round((x - End) * 100 / Run);
 
     protected override void OnPaint(PaintEventArgs e)
     {
-        var g = e.Graphics;
-        g.Clear(BackColor); // opaque background so AA edges blend with the card
+        Graphics g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.PixelOffsetMode = PixelOffsetMode.Half;
-
-        int d = ThumbDiameter;
-        int trackThickness = Math.Max(4, Height / 5);
-        int trackY = (Height - trackThickness) / 2;
-        int trackLeft = d / 2;
-        int trackRight = Width - d / 2;
-        int thumbX = ValueToX(_value);
-
-        int capsuleLeft = trackLeft - trackThickness / 2;
-        int capsuleRight = trackRight + trackThickness / 2;
-
-        Color fill = _muted ? Theme.Track : (FillColor ?? Theme.Accent);
-
-        // Background track (full width, rounded caps)
-        using (var bg = new SolidBrush(Theme.Track))
+        float unit = Height / 32f, x = End + Run * _value / 100, y = Height / 2f;
+        float h = (IsWarmth ? 4 : 8) * unit;
+        Color active = !Enabled || Muted ? Theme.Edge : IsWarmth ? Theme.Warm : Theme.Sun;
+        Ink.Round(g, Theme.Track, new(End - h / 2, y - h / 2, Run + h, h), h / 2);
+        Ink.Round(g, active, new(End - h / 2, y - h / 2, x - End + h, h), h / 2);
+        float radius = unit * ((IsWarmth ? 6 : 8) + (_drag ? -1 : _hot ? 1 : 0));
+        void Disc(Color color, float r)
         {
-            FillCapsule(g, bg, capsuleLeft, trackY, capsuleRight - capsuleLeft, trackThickness);
+            using var brush = new SolidBrush(color);
+            g.FillEllipse(brush, x - r, y - r, 2 * r, 2 * r);
         }
-
-        // Filled portion up to the thumb
-        if (!_muted)
-        {
-            using var brush = new SolidBrush(fill);
-            FillCapsule(g, brush, capsuleLeft, trackY, thumbX - capsuleLeft, trackThickness);
-        }
-
-        // Thumb (a touch smaller than the full height for a softer look)
-        int thumbSize = (int)Math.Round(d * 0.82);
-        var thumbRect = new Rectangle(thumbX - thumbSize / 2, (Height - thumbSize) / 2, thumbSize, thumbSize);
-        using (var shadow = new SolidBrush(Theme.ThumbShadow))
-        {
-            g.FillEllipse(shadow, thumbRect.X, thumbRect.Y + 1, thumbRect.Width, thumbRect.Height);
-        }
-        using (var thumb = new SolidBrush(_muted ? Theme.Subtle : Theme.Thumb))
-        {
-            g.FillEllipse(thumb, thumbRect);
-        }
+        Disc(BackColor, radius + 1.8f * unit);
+        Disc(Muted || !Enabled ? Theme.Secondary : Theme.Text, radius);
+        if (Focused && ShowFocusCues)
+            ControlPaint.DrawFocusRectangle(g, Rectangle.Inflate(ClientRectangle, -1, -1), Theme.Focus, BackColor);
     }
 
-    private static void FillCapsule(Graphics g, Brush brush, int x, int y, int width, int height)
+    protected override bool IsInputKey(Keys keyData) => (keyData & Keys.KeyCode) is
+        Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Home or Keys.End or Keys.PageUp or Keys.PageDown
+        || base.IsInputKey(keyData);
+
+    protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (width <= 0) return;
-        if (width <= height)
+        base.OnKeyDown(e);
+        int? next = e.KeyCode switch
         {
-            g.FillEllipse(brush, x, y, width, height);
-            return;
-        }
-        using var path = new GraphicsPath();
-        path.AddArc(x, y, height, height, 90, 180);
-        path.AddArc(x + width - height, y, height, height, 270, 180);
-        path.CloseFigure();
-        g.FillPath(brush, path);
+            Keys.Up or Keys.Right => Value + 1,
+            Keys.Down or Keys.Left => Value - 1,
+            Keys.PageUp => Value + 10,
+            Keys.PageDown => Value - 10,
+            Keys.Home => 0,
+            Keys.End => 100,
+            _ => null
+        };
+        if (next is null) return;
+        e.SuppressKeyPress = true;
+        Value = next.Value;
     }
 
+    protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+    protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+    protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); _hot = true; Invalidate(); }
+    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); _hot = false; _wheel = 0; Invalidate(); }
+    protected override void OnMouseCaptureChanged(EventArgs e)
+    {
+        base.OnMouseCaptureChanged(e);
+        if (!Capture) { _drag = false; Invalidate(); }
+    }
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
-        if (e.Button == MouseButtons.Left)
-        {
-            _dragging = true;
-            Capture = true;
-            Value = XToValue(e.X);
-        }
+        if (e.Button != MouseButtons.Left) return;
+        Focus();
+        Capture = _drag = true;
+        Value = At(e.X);
+        Invalidate();
     }
-
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        if (_dragging)
-        {
-            Value = XToValue(e.X);
-        }
+        if (_drag) Value = At(e.X);
     }
-
     protected override void OnMouseUp(MouseEventArgs e)
     {
         base.OnMouseUp(e);
-        _dragging = false;
-        Capture = false;
+        if (e.Button == MouseButtons.Left) Capture = _drag = false;
+        Invalidate();
     }
-
     protected override void OnMouseWheel(MouseEventArgs e)
     {
-        base.OnMouseWheel(e);
-        Value += Math.Sign(e.Delta) * 5;
+        // Leave scrolling a long list alone unless the pointer is over this track.
+        if (!ClientRectangle.Contains(e.Location)) { base.OnMouseWheel(e); return; }
+        _wheel += e.Delta;
+        Value += (_wheel / SystemInformation.MouseWheelScrollDelta) * 5;
+        _wheel %= SystemInformation.MouseWheelScrollDelta;
+        if (e is HandledMouseEventArgs handled) handled.Handled = true;
     }
 }

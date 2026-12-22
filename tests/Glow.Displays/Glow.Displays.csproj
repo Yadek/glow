@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- Exercise the production controller and manager with simulated native I/O. -->
+  <ItemGroup>
+    <Compile Include="../../src/Glow/Monitors/BrightnessMonitor.cs" Link="BrightnessMonitor.cs" />
+    <Compile Include="../../src/Glow/Monitors/DisplayManager.cs" Link="DisplayManager.cs" />
+  </ItemGroup>
+</Project>

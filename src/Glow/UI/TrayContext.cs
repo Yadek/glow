@@ -8,262 +8,218 @@ using Microsoft.Win32;
 
 namespace Glow.UI;
 
-// Owns the tray icon, its menu and the popup. No main window, no timers while idle:
-// it only does work when clicked, so idle CPU is essentially zero. (The optional
-// tray-icon animation adds a light timer, but only while the user enables it.)
-public sealed class TrayContext : ApplicationContext
+internal sealed class TrayContext : ApplicationContext
 {
     private readonly NotifyIcon _tray;
+    private readonly TrayMenu _menu = new();
     private readonly DisplayManager _displays = new();
     private readonly BrightnessPopup _popup;
-    private readonly ToolStripMenuItem _startupItem;
-    private readonly ToolStripMenuItem _animateItem;
-    private readonly ToolStripMenuItem _nightItem;
-    private readonly int _iconSize;
-
-    private System.Windows.Forms.Timer? _iconAnim;
+    private readonly int _iconSize = Math.Clamp(SystemInformation.SmallIconSize.Width, 16, 64);
+    private readonly System.Windows.Forms.Timer _animation = new() { Interval = 160 };
+    private readonly System.Windows.Forms.Timer _startup = new() { Interval = 4000 };
     private System.Threading.Timer? _resumeRetry;
-    private double _iconPhase;
-    private bool _updateChecking;
+    private double _phase;
+    private bool _checking;
+    private bool _closing;
+    private GlowDialog? _dialog;
 
     public TrayContext()
     {
         _popup = new BrightnessPopup(_displays);
-        _iconSize = SystemInformation.SmallIconSize.Width <= 16 ? 16 : 32;
-
-        var menu = new ContextMenuStrip();
-
-        _nightItem = new ToolStripMenuItem(Strings.ToggleNightAll, null, OnToggleNightAll)
+        _ = _popup.Handle; // marshal SystemEvents onto this WinForms thread
+        _popup.SettingsRequested += ShowSettings;
+        _menu.Opening += (_, _) =>
         {
-            CheckOnClick = false,
+            Theme.Refresh();
+            _menu.UpdateColors();
+            _menu.Startup.Checked = StartupManager.IsEnabled();
+            _menu.Night.CheckState = NightMode.AllEnabled switch
+            {
+                true => CheckState.Checked, false => CheckState.Unchecked, null => CheckState.Indeterminate
+            };
+            _menu.Animation.Checked = AppSettings.AnimateTrayIcon;
+            _menu.Animation.Enabled = Theme.MotionAllowed;
+            _menu.Updates.Enabled = !_checking;
         };
-        _startupItem = new ToolStripMenuItem(Strings.RunAtStartup, null, OnToggleStartup)
-        {
-            Checked = StartupManager.IsEnabled(),
-            CheckOnClick = true,
-        };
-        _animateItem = new ToolStripMenuItem(Strings.AnimateIcon, null, OnToggleAnimation)
-        {
-            Checked = AppSettings.AnimateTrayIcon,
-            CheckOnClick = true,
-        };
-
-        menu.Opening += (_, _) => _nightItem.Checked = NightMode.AllEnabled == true;
-
-        menu.Items.Add(_nightItem);
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(_startupItem);
-        menu.Items.Add(_animateItem);
-        menu.Items.Add(new ToolStripMenuItem(Strings.CheckUpdates, null, async (_, _) => await CheckForUpdatesAsync(manual: true)));
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(new ToolStripMenuItem(Strings.Exit, null, OnExit));
-
+        _menu.Night.Click += (_, _) => NightMode.ToggleAll();
+        _menu.Startup.Click += (_, _) => ChangeStartup(!_menu.Startup.Checked);
+        _menu.Animation.Click += (_, _) => ChangeAnimation(!_menu.Animation.Checked);
+        _menu.Settings.Click += (_, _) => ShowSettings();
+        _menu.Updates.Click += async (_, _) => await CheckAsync(true);
+        _menu.Quit.Click += (_, _) => Quit();
         _tray = new NotifyIcon
         {
-            Icon = GlowIcon.Create(_iconSize),
-            Text = Strings.TrayTooltip,
-            Visible = true,
-            ContextMenuStrip = menu,
+            Icon = GlowIcon.Create(_iconSize), Text = Strings.TrayTooltip, Visible = true, ContextMenuStrip = _menu
         };
-        _tray.MouseClick += OnTrayClick;
-
-        if (AppSettings.AnimateTrayIcon)
+        _tray.MouseClick += (_, e) =>
         {
-            StartIconAnimation();
-        }
-
-        NightMode.Initialize(); // re-apply saved per-display night mode
-        HookSystemEvents();
-
-        if (BuildInfo.AutoUpdateCheckEnabled)
+            if (_dialog != null) { _dialog.Activate(); return; }
+            if (e.Button == MouseButtons.Left) _popup.ToggleFromTray();
+            if (e.Button == MouseButtons.Middle) NightMode.ToggleAll();
+        };
+        _animation.Tick += (_, _) =>
         {
-            ScheduleStartupUpdateCheck();
-        }
+            _phase += 0.18;
+            SetIcon(GlowIcon.Create(_iconSize, .5 - .5 * Math.Cos(_phase)));
+        };
+        _animation.Enabled = AppSettings.AnimateTrayIcon && Theme.MotionAllowed;
+
+        NightMode.Initialize();
+        SystemEvents.DisplaySettingsChanged += DisplayChanged;
+        SystemEvents.PowerModeChanged += PowerChanged;
+        SystemEvents.SessionSwitch += SessionChanged;
+        SystemEvents.SessionEnding += SessionEnding;
+        SystemEvents.UserPreferenceChanged += PreferenceChanged;
+        _startup.Tick += async (_, _) => { _startup.Stop(); await CheckAsync(false); };
+        if (BuildInfo.AutoUpdateCheckEnabled) _startup.Start();
     }
 
-    private void OnTrayClick(object? sender, MouseEventArgs e)
-    {
-        switch (e.Button)
-        {
-            case MouseButtons.Left:
-                _popup.ToggleFromTray();
-                break;
-            case MouseButtons.Middle:
-                // Quick "warm everything / cool everything" without opening the popup.
-                NightMode.ToggleAll();
-                break;
-        }
-    }
-
-    private void OnToggleNightAll(object? sender, EventArgs e) => NightMode.ToggleAll();
-
-    private void OnToggleStartup(object? sender, EventArgs e)
-    {
-        StartupManager.SetEnabled(_startupItem.Checked);
-        _startupItem.Checked = StartupManager.IsEnabled();
-    }
-
-    // ----- keeping night mode applied -----
-
-    // Gamma ramps are volatile: Windows drops them on resume, when the display
-    // topology changes and across session switches. Without re-applying, night
-    // mode silently disappears until the user re-toggles it.
-    private void HookSystemEvents()
-    {
-        SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
-        SystemEvents.PowerModeChanged += OnPowerModeChanged;
-        SystemEvents.SessionSwitch += OnSessionSwitch;
-        SystemEvents.SessionEnding += OnSessionEnding;
-    }
-
-    private void UnhookSystemEvents()
-    {
-        SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
-        SystemEvents.PowerModeChanged -= OnPowerModeChanged;
-        SystemEvents.SessionSwitch -= OnSessionSwitch;
-        SystemEvents.SessionEnding -= OnSessionEnding;
-    }
-
-    // NightMode is thread-safe, so these handlers can run on the SystemEvents
-    // thread directly. The display cache is invalidated so the next popup open
-    // re-acquires DDC/CI handles for whatever is attached now.
-    private void OnDisplaySettingsChanged(object? sender, EventArgs e)
-    {
-        _displays.Invalidate();
-        NightMode.Reapply();
-    }
-
-    private void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
-    {
-        if (e.Mode != PowerModes.Resume) return;
-
-        _displays.Invalidate();
-        NightMode.Reapply();
-
-        // Displays often come back a beat after the resume event, and a ramp
-        // applied to a display that isn't awake yet is lost. Try once more shortly.
-        _resumeRetry?.Dispose();
-        _resumeRetry = new System.Threading.Timer(
-            _ => NightMode.Reapply(), null, dueTime: 3000, period: Timeout.Infinite);
-    }
-
-    private void OnSessionSwitch(object? sender, SessionSwitchEventArgs e)
-    {
-        if (e.Reason is SessionSwitchReason.SessionUnlock or SessionSwitchReason.ConsoleConnect)
-        {
-            NightMode.Reapply();
-        }
-    }
-
-    // Logging off / shutting down: save anything pending and hand the screens
-    // back untinted.
-    private void OnSessionEnding(object? sender, SessionEndingEventArgs e)
-    {
-        NightMode.Flush();
-        NightMode.RestoreNeutral();
-    }
-
-    // ----- animated tray icon -----
-
-    private void OnToggleAnimation(object? sender, EventArgs e)
-    {
-        AppSettings.AnimateTrayIcon = _animateItem.Checked;
-        if (_animateItem.Checked)
-        {
-            StartIconAnimation();
-        }
-        else
-        {
-            StopIconAnimation();
-        }
-    }
-
-    private void StartIconAnimation()
-    {
-        _iconAnim ??= new System.Windows.Forms.Timer { Interval = 70 };
-        _iconAnim.Tick -= OnIconAnimTick;
-        _iconAnim.Tick += OnIconAnimTick;
-        _iconAnim.Start();
-    }
-
-    private void StopIconAnimation()
-    {
-        _iconAnim?.Stop();
-        SetTrayIcon(GlowIcon.Create(_iconSize));
-    }
-
-    private void OnIconAnimTick(object? sender, EventArgs e)
-    {
-        _iconPhase += 0.08;
-        SetTrayIcon(GlowIcon.CreateGradient(_iconSize, _iconPhase));
-    }
-
-    // Swap the icon and dispose the previous one to free its GDI handle.
-    private void SetTrayIcon(Icon icon)
+    private void SetIcon(Icon icon)
     {
         var old = _tray.Icon;
         _tray.Icon = icon;
         old?.Dispose();
     }
 
-    // ----- updates -----
-
-    private void ScheduleStartupUpdateCheck()
+    private void ChangeAnimation(bool enabled)
     {
-        var timer = new System.Windows.Forms.Timer { Interval = 4000 };
-        timer.Tick += async (_, _) =>
-        {
-            timer.Stop();
-            timer.Dispose();
-            await CheckForUpdatesAsync(manual: false);
-        };
-        timer.Start();
+        AppSettings.AnimateTrayIcon = enabled;
+        ResetAnimation();
     }
 
-    private async Task CheckForUpdatesAsync(bool manual)
+    private void ResetAnimation()
     {
-        if (_updateChecking) return;
-        _updateChecking = true;
+        _animation.Enabled = AppSettings.AnimateTrayIcon && Theme.MotionAllowed;
+        if (!_animation.Enabled) SetIcon(GlowIcon.Create(_iconSize));
+    }
+
+    private bool ChangeStartup(bool enabled)
+    {
+        try { StartupManager.SetEnabled(enabled); }
+        catch (Exception e) when (e is UnauthorizedAccessException or IOException or System.Security.SecurityException) { }
+        bool actual = StartupManager.IsEnabled();
+        if (actual != enabled) ShowNotice(Strings.StartupFailed);
+        return actual;
+    }
+
+    private void ShowSettings()
+    {
+        if (_dialog != null) { _dialog.Activate(); return; }
+        Theme.Refresh();
+        using var form = GlowDialog.Preferences(Updater.CurrentVersion.ToString(), StartupManager.IsEnabled(),
+            AppSettings.AnimateTrayIcon, ChangeStartup, ChangeAnimation, _checking);
+        if (Present(form) == DialogResult.Retry) _ = CheckAsync(true);
+    }
+
+    private DialogResult Present(GlowDialog form)
+    {
+        var previous = _dialog;
+        _dialog = form;
+        try { return form.ShowDialog(previous); }
+        finally { _dialog = previous; }
+    }
+
+    private DialogResult ShowNotice(string title, string body = "", bool confirm = false)
+    {
+        Theme.Refresh();
+        using var notice = GlowDialog.Notice(title, body, confirm);
+        return Present(notice);
+    }
+
+    private async Task CheckAsync(bool manual)
+    {
+        if (_checking || _closing) return;
+        _checking = true;
+        _tray.Text = _menu.Updates.Text = Strings.Checking;
         try
         {
-            var info = await Updater.CheckAsync();
-            if (info is null)
+            Updater.UpdateInfo? info;
+            try { info = await Updater.CheckAsync(); }
+            catch (Exception)
             {
-                if (manual)
-                {
-                    MessageBox.Show(Strings.UpToDate, Strings.TrayTooltip,
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
+                if (manual && !_closing) ShowNotice(Strings.CheckFailed, Strings.RetryHint);
                 return;
             }
+            if (_closing) return;
+            if (info == null)
+            {
+                if (manual) ShowNotice(Strings.UpToDate, $"Glow {Updater.CurrentVersion}");
+                return;
+            }
+            if (ShowNotice(Strings.UpdateAvailable(info.Tag), Strings.InstallerNotice, true) != DialogResult.Yes || _closing)
+                return;
 
-            var answer = MessageBox.Show(Strings.UpdateAvailable(info.Tag), Strings.TrayTooltip,
-                MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-            if (answer != DialogResult.Yes) return;
-
+            _tray.Text = _menu.Updates.Text = Strings.Downloading;
             string? installer = await Updater.DownloadAsync(info);
-            if (installer is null)
+            if (_closing) return;
+            if (installer == null) { ShowNotice(Strings.UpdateDownloadFailed, Strings.RetryHint); return; }
+            try { Updater.LaunchInstaller(installer); }
+            catch (Exception)
             {
-                MessageBox.Show(Strings.UpdateDownloadFailed, Strings.TrayTooltip,
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                try { File.Delete(installer); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                ShowNotice(Strings.UpdateDownloadFailed);
                 return;
             }
-
-            _tray.Visible = false;
-            NightMode.RestoreNeutral();
-            Updater.RunInstallerAndExit(installer);
+            Quit();
         }
         finally
         {
-            _updateChecking = false;
+            _checking = false;
+            if (!_closing)
+            {
+                _tray.Text = Strings.TrayTooltip;
+                _menu.Updates.Text = Strings.CheckUpdates;
+            }
         }
     }
 
-    private void OnExit(object? sender, EventArgs e)
+    private void Post(Action action)
     {
+        try { _popup.BeginInvoke(() => { if (!_closing) action(); }); }
+        catch (InvalidOperationException) { /* already exiting */ }
+    }
+
+    private void PreferenceChanged(object sender, UserPreferenceChangedEventArgs e) =>
+        Post(() => { Theme.Refresh(); ResetAnimation(); });
+
+    private void DisplayChanged(object? sender, EventArgs e)
+    {
+        _displays.Invalidate();
+        NightMode.Reapply();
+        Post(() => { if (_popup.Visible) _popup.Scan(false); });
+    }
+
+    private void PowerChanged(object sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode != PowerModes.Resume) return;
+        DisplayChanged(sender, e);
+        _resumeRetry?.Dispose();
+        _resumeRetry = new System.Threading.Timer(_ => NightMode.Reapply(), null, 3000, Timeout.Infinite);
+    }
+
+    private void SessionChanged(object sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason is SessionSwitchReason.SessionUnlock or SessionSwitchReason.ConsoleConnect) NightMode.Reapply();
+    }
+
+    private void SessionEnding(object sender, SessionEndingEventArgs e)
+    {
+        NightMode.Flush();
+        NightMode.RestoreNeutral();
+    }
+
+    private async void Quit()
+    {
+        if (_closing) return;
+        _closing = true;
         _tray.Visible = false;
-        NightMode.Flush();          // persist a just-finished slider drag
-        NightMode.RestoreNeutral(); // don't leave the screen tinted after we quit
+        _popup.Dismiss();
+        _dialog?.Close();
+        _resumeRetry?.Dispose();
+        NightMode.Flush();
+        NightMode.RestoreNeutral();
+        try { await _displays.DisposeAsync().WaitAsync(TimeSpan.FromSeconds(2)); }
+        catch (Exception e) { System.Diagnostics.Debug.WriteLine(e); }
         ExitThread();
     }
 
@@ -271,12 +227,18 @@ public sealed class TrayContext : ApplicationContext
     {
         if (disposing)
         {
-            // SystemEvents keeps a strong reference to its subscribers.
-            UnhookSystemEvents();
+            _closing = true;
+            SystemEvents.DisplaySettingsChanged -= DisplayChanged;
+            SystemEvents.PowerModeChanged -= PowerChanged;
+            SystemEvents.SessionSwitch -= SessionChanged;
+            SystemEvents.SessionEnding -= SessionEnding;
+            SystemEvents.UserPreferenceChanged -= PreferenceChanged;
             _resumeRetry?.Dispose();
-            _iconAnim?.Dispose();
+            _animation.Dispose();
+            _startup.Dispose();
             _tray.Icon?.Dispose();
             _tray.Dispose();
+            _menu.Dispose();
             _popup.Dispose();
             _displays.Dispose();
         }

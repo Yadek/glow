@@ -24,78 +24,140 @@ public sealed class DisplayTarget : IDisposable
     public void Dispose() => Brightness?.Dispose();
 }
 
-// Builds the list of displays for the popup. DDC/CI handles are acquired here,
-// which costs monitor I2C round-trips, so the result is cached and only rebuilt
-// when the display topology actually changes (see Invalidate).
+// Expose complete snapshots only. The UI can keep enumerating a previous list
+// while Windows reports a topology change on another thread.
 public sealed class DisplayManager : IDisposable
 {
-    private readonly List<DisplayTarget> _displays = new();
+    private readonly object _gate = new();
+    private IReadOnlyList<DisplayTarget> _displays = Array.Empty<DisplayTarget>();
     private bool _stale = true;
+    private Task? _refresh;
+    private Task? _shutdown;
 
-    public IReadOnlyList<DisplayTarget> Displays => _displays;
+    public IReadOnlyList<DisplayTarget> Displays { get { lock (_gate) return _displays; } }
+    public bool IsStale { get { lock (_gate) return _shutdown is null && (_stale || _refresh is not null); } }
 
-    /// <summary>Marks the cache dirty so the next Refresh() re-enumerates. Call on hot-plug.</summary>
-    public void Invalidate() => _stale = true;
-
-    /// <summary>Rebuilds the display list if the topology changed since last time.</summary>
-    public void Refresh(bool force = false)
+    public void Invalidate()
     {
-        if (!_stale && !force)
-        {
-            return;
-        }
-
-        DisposeDisplays();
-
-        foreach (var info in DisplayCatalog.Enumerate())
-        {
-            _displays.Add(new DisplayTarget(info, TryAttachBrightness(info.HMonitor)));
-        }
-
-        _stale = false;
+        lock (_gate) _stale = true;
     }
 
-    // Returns the first DDC/CI brightness-capable physical monitor behind this
-    // HMONITOR, or null. Handles we don't keep are released immediately.
+    /// <summary>Concurrent callers share the current scan, even on a forced refresh.</summary>
+    public Task RefreshAsync(bool force = false)
+    {
+        lock (_gate)
+        {
+            if (_shutdown is not null) return Task.CompletedTask;
+            if (_refresh is not null) return _refresh;
+            if (!_stale && !force) return Task.CompletedTask;
+
+            // Wait off-thread for any previous writes before reading new levels.
+            Task closed = CloseDisplaysAsync(_displays);
+            _displays = Array.Empty<DisplayTarget>();
+            return _refresh = Task.Run(() => ScanAsync(closed));
+        }
+    }
+
+    private async Task ScanAsync(Task closed)
+    {
+        try
+        {
+            await closed.ConfigureAwait(false);
+            while (true)
+            {
+                lock (_gate)
+                {
+                    if (_shutdown is not null) return;
+                    _stale = false;
+                }
+
+                var next = new List<DisplayTarget>();
+                try
+                {
+                    foreach (var info in DisplayCatalog.Enumerate())
+                    {
+                        lock (_gate)
+                        {
+                            if (_stale || _shutdown is not null) break;
+                        }
+                        next.Add(new DisplayTarget(info, TryAttachBrightness(info.HMonitor)));
+                    }
+                }
+                catch
+                {
+                    await CloseDisplaysAsync(next).ConfigureAwait(false);
+                    throw;
+                }
+
+                lock (_gate)
+                {
+                    if (!_stale && _shutdown is null)
+                    {
+                        _displays = next;
+                        _refresh = null;
+                        return;
+                    }
+                }
+
+                // A hot-plug invalidated the scan. Drop every handle acquired
+                // for that topology and retry within the same shared task.
+                await CloseDisplaysAsync(next).ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            lock (_gate)
+            {
+                _stale = true;
+                _refresh = null;
+            }
+            throw;
+        }
+    }
+
     private static BrightnessMonitor? TryAttachBrightness(IntPtr hMonitor)
     {
         if (!NativeMethods.GetNumberOfPhysicalMonitorsFromHMONITOR(hMonitor, out uint count) || count == 0)
+            return null;
+
+        var handles = new NativeMethods.PHYSICAL_MONITOR[count];
+        if (!NativeMethods.GetPhysicalMonitorsFromHMONITOR(hMonitor, count, handles))
+            return null;
+
+        int kept = -1;
+        try
         {
+            for (int i = 0; i < handles.Length; i++)
+            {
+                var monitor = BrightnessMonitor.TryCreate(handles[i]);
+                if (monitor is null) continue;
+                kept = i;
+                return monitor;
+            }
             return null;
         }
-
-        var array = new NativeMethods.PHYSICAL_MONITOR[count];
-        if (!NativeMethods.GetPhysicalMonitorsFromHMONITOR(hMonitor, count, array))
+        finally
         {
-            return null;
-        }
-
-        BrightnessMonitor? attached = null;
-        for (int i = 0; i < array.Length; i++)
-        {
-            if (attached is null)
+            for (int i = 0; i < handles.Length; i++)
             {
-                // TryCreate releases the handle itself when brightness isn't supported.
-                attached = BrightnessMonitor.TryCreate(array[i]);
-                if (attached is not null) continue;
-            }
-            else
-            {
-                NativeMethods.DestroyPhysicalMonitors(1, new[] { array[i] });
+                if (i != kept) NativeMethods.DestroyPhysicalMonitors(1, new[] { handles[i] });
             }
         }
-
-        return attached;
     }
 
-    private void DisposeDisplays()
+    private static Task CloseDisplaysAsync(IReadOnlyList<DisplayTarget> displays) =>
+        Task.WhenAll(displays.Select(display => display.Brightness?.CloseAsync() ?? Task.CompletedTask));
+
+    public Task DisposeAsync()
     {
-        foreach (var d in _displays)
+        lock (_gate)
         {
-            d.Dispose();
+            if (_shutdown is not null) return _shutdown;
+            _shutdown = Task.WhenAll(_refresh ?? Task.CompletedTask, CloseDisplaysAsync(_displays));
+            _displays = Array.Empty<DisplayTarget>();
+            return _shutdown;
         }
-        _displays.Clear();
     }
 
-    public void Dispose() => DisposeDisplays();
+    public void Dispose() => _ = DisposeAsync();
 }

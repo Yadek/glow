@@ -1,114 +1,108 @@
-using System.Drawing;
 using System.Drawing.Drawing2D;
 
 namespace Glow.UI;
 
-public enum GlyphKind
+internal enum Glyph { Mark, Sun, Moon, Refresh, Settings, Up, Down, Check, Close }
+
+internal static class Ink
 {
-    Sun,
-    Moon,
-    ChevronDown,
-    ChevronUp,
+    internal static void Round(Graphics g, Color color, RectangleF r, float radius)
+    {
+        float d = Math.Min(2 * radius, Math.Min(r.Width, r.Height));
+        if (d <= 0) return;
+        using var path = new GraphicsPath();
+        path.AddArc(r.Left, r.Top, d, d, 180, 90);
+        path.AddArc(r.Right - d, r.Top, d, d, 270, 90);
+        path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+        path.AddArc(r.Left, r.Bottom - d, d, d, 90, 90);
+        path.CloseFigure();
+        using var brush = new SolidBrush(color);
+        g.FillPath(brush, path);
+    }
+
+    internal static void Icon(Graphics g, Glyph glyph, Color color, float x, float y, float side)
+    {
+        var state = g.Save();
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.TranslateTransform(x, y);
+        g.ScaleTransform(side / 24f, side / 24f);
+        using var pen = new Pen(color, 1.85f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+        using var fill = new SolidBrush(color);
+
+        void Rays(int n, float r, float length)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                double angle = i * Math.PI / 4;
+                float dx = (float)Math.Cos(angle), dy = -(float)Math.Sin(angle);
+                float cy = glyph == Glyph.Mark ? 15 : 12;
+                g.DrawLine(pen, 12 + dx * r, cy + dy * r, 12 + dx * (r + length), cy + dy * (r + length));
+            }
+        }
+
+        switch (glyph)
+        {
+            case Glyph.Mark:
+                pen.Width = 2.35f;
+                Rays(5, 8.6f, 2);
+                g.FillPie(fill, 6, 9, 12, 12, 180, 180);
+                pen.Width = 2.7f;
+                g.DrawLine(pen, 4, 19, 20, 19);
+                break;
+            case Glyph.Sun:
+                g.DrawEllipse(pen, 7.25f, 7.25f, 9.5f, 9.5f);
+                Rays(8, 8f, 2.3f);
+                break;
+            case Glyph.Moon:
+                using (var path = new GraphicsPath())
+                {
+                    path.AddBezier(10.2f, 2.8f, 5, 3.8f, 1.4f, 9, 3.4f, 15);
+                    path.AddBezier(3.4f, 15, 6.4f, 23.5f, 18.7f, 23.3f, 21, 13.8f);
+                    path.AddBezier(21, 13.8f, 13, 17.4f, 6.4f, 10.4f, 10.2f, 2.8f);
+                    path.CloseFigure();
+                    g.DrawPath(pen, path);
+                }
+                break;
+            case Glyph.Refresh:
+                g.DrawArc(pen, 4, 4, 16, 16, 12, 310);
+                g.DrawLines(pen, new PointF[] { new(19.2f, 2.8f), new(19.2f, 8), new(14, 8) });
+                break;
+            case Glyph.Settings:
+                // Six teeth and a circular hub, authored on the same grid as the sun.
+                var points = new List<PointF>();
+                for (int i = 0; i < 6; i++)
+                {
+                    foreach (var (angle, radius) in new[] { (-19, 8f), (-12, 10.6f), (12, 10.6f), (19, 8f), (30, 7.6f) })
+                    {
+                        double a = (60 * i + angle - 90) * Math.PI / 180;
+                        points.Add(new(12 + radius * (float)Math.Cos(a), 12 + radius * (float)Math.Sin(a)));
+                    }
+                }
+                g.DrawPolygon(pen, points.ToArray());
+                g.DrawEllipse(pen, 8.5f, 8.5f, 7, 7);
+                break;
+            case Glyph.Up:
+            case Glyph.Down:
+                int d = glyph == Glyph.Down ? 3 : -3;
+                g.DrawLines(pen, new Point[] { new(5, 12 - d), new(12, 12 + d), new(19, 12 - d) });
+                break;
+            case Glyph.Check:
+                g.DrawLines(pen, new Point[] { new(4, 12), new(10, 18), new(20, 6) });
+                break;
+            case Glyph.Close:
+                g.DrawLine(pen, 5, 5, 19, 19);
+                g.DrawLine(pen, 5, 19, 19, 5);
+                break;
+        }
+        g.Restore(state);
+    }
 }
 
-// The little sun / moon marker in front of each slider row. Drawn with GDI+
-// rather than an icon font, because Segoe Fluent Icons only ships with Windows 11
-// and a missing glyph font renders as tofu.
-public sealed class GlyphIcon : Control
+internal sealed class GlyphIcon(Glyph kind) : Control
 {
-    public GlyphKind Kind { get; set; } = GlyphKind.Sun;
-
-    public GlyphIcon()
-    {
-        SetStyle(ControlStyles.AllPaintingInWmPaint
-               | ControlStyles.OptimizedDoubleBuffer
-               | ControlStyles.ResizeRedraw
-               | ControlStyles.UserPaint, true);
-        TabStop = false;
-        Enabled = false; // purely decorative; never takes the mouse
-    }
-
     protected override void OnPaint(PaintEventArgs e)
     {
-        var g = e.Graphics;
-        g.Clear(BackColor);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.PixelOffsetMode = PixelOffsetMode.Half;
-
-        float size = Math.Min(Width, Height);
-        float cx = Width / 2f;
-        float cy = Height / 2f;
-
-        using var brush = new SolidBrush(ForeColor);
-        switch (Kind)
-        {
-            case GlyphKind.Sun:
-                DrawSun(g, brush, cx, cy, size);
-                break;
-            case GlyphKind.Moon:
-                DrawMoon(g, brush, cx, cy, size);
-                break;
-            default:
-                DrawChevron(g, brush, cx, cy, size, down: Kind == GlyphKind.ChevronDown);
-                break;
-        }
-    }
-
-    private static void DrawChevron(Graphics g, Brush brush, float cx, float cy, float size, bool down)
-    {
-        float halfW = size * 0.28f;
-        float halfH = size * 0.15f;
-        float thickness = Math.Max(1.2f, size * 0.11f);
-
-        using var pen = new Pen(brush, thickness)
-        {
-            StartCap = LineCap.Round,
-            EndCap = LineCap.Round,
-            LineJoin = LineJoin.Round,
-        };
-
-        float tip = down ? halfH : -halfH;
-        g.DrawLines(pen, new[]
-        {
-            new PointF(cx - halfW, cy - tip),
-            new PointF(cx,         cy + tip),
-            new PointF(cx + halfW, cy - tip),
-        });
-    }
-
-    private static void DrawSun(Graphics g, Brush brush, float cx, float cy, float size)
-    {
-        float core = size * 0.30f;
-        g.FillEllipse(brush, cx - core, cy - core, core * 2, core * 2);
-
-        float rayInner = size * 0.40f;
-        float rayOuter = size * 0.50f;
-        float thickness = Math.Max(1f, size * 0.09f);
-
-        using var pen = new Pen(brush, thickness) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-        for (int i = 0; i < 8; i++)
-        {
-            double angle = i * Math.PI / 4.0;
-            float dx = (float)Math.Cos(angle);
-            float dy = (float)Math.Sin(angle);
-            g.DrawLine(pen,
-                cx + dx * rayInner, cy + dy * rayInner,
-                cx + dx * rayOuter, cy + dy * rayOuter);
-        }
-    }
-
-    // A crescent: a full disc with a second disc punched out of it. Painting the
-    // bite in the background colour on top keeps both edges anti-aliased, which a
-    // Region-based subtraction would not.
-    private void DrawMoon(Graphics g, Brush brush, float cx, float cy, float size)
-    {
-        float r = size * 0.44f;
-        g.FillEllipse(brush, cx - r, cy - r, r * 2, r * 2);
-
-        float biteR = r * 0.86f;
-        float biteCx = cx + r * 0.42f;
-        float biteCy = cy - r * 0.34f;
-        using var bite = new SolidBrush(BackColor);
-        g.FillEllipse(bite, biteCx - biteR, biteCy - biteR, biteR * 2, biteR * 2);
+        int side = Math.Min(Width, Height);
+        Ink.Icon(e.Graphics, kind, ForeColor, 0, (Height - side) / 2f, side);
     }
 }

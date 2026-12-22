@@ -27,7 +27,7 @@ public static class AppSettings
     /// <summary>Whether the popup shows the per-monitor cards or just the master card.</summary>
     public static bool PopupExpanded
     {
-        get => GetInt(KeyPath, "PopupExpanded") != 0;
+        get => GetInt(KeyPath, "PopupExpanded", 1) != 0;
         set => SetInt(KeyPath, "PopupExpanded", value ? 1 : 0);
     }
 

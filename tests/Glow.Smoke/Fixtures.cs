@@ -13,6 +13,8 @@ namespace Glow.Monitors
 {
     public sealed class BrightnessMonitor(int value)
     {
+        public event Action? WriteFailed;
+        public void Fail() => WriteFailed?.Invoke();
         public int Percent { get; private set; } = value;
         public void RequestPercent(int value) => Percent = value;
     }
@@ -29,7 +31,8 @@ namespace Glow.Monitors
             new("A", "DELL U2723QE", new(72)),
             new("B", "LG UltraFine", new(42))
         ];
-        public void Refresh() { }
+        public bool IsStale => false;
+        public Task RefreshAsync(bool force) => Task.CompletedTask;
     }
 }
 
