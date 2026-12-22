@@ -4,7 +4,8 @@
   "topics": [
     "windows", "windows-10", "windows-11", "brightness", "brightness-control",
     "brightness-slider", "monitor-brightness", "external-monitor", "multi-monitor",
-    "ddc-ci", "system-tray", "night-light", "portable-app", "csharp", "dotnet", "winforms"
+    "ddc-ci", "system-tray", "night-light", "portable-app", "csharp", "dotnet", "winforms",
+    "monitor", "tray", "utility"
   ],
   "socialPreview": "assets/social-preview.png"
 }

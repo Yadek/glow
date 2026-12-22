@@ -48,6 +48,9 @@ jobs:
           } else {
             $v = "0.0.0-dev"
           }
+          $notes = ".github/release-notes/$v.md"
+          if (!(Test-Path -LiteralPath $notes -PathType Leaf)) { $notes = ".github/release-notes.md" }
+          "notes=$notes" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           $prerelease = if ($v -match '-') { 'true' } else { 'false' }
           $numeric = ($v -split '-')[0]      # VERSIONINFO can't take a suffix
           "version=$v"             | Out-File -FilePath $env:GITHUB_OUTPUT -Append
@@ -86,7 +89,7 @@ jobs:
         run: ./packaging/Test-Installer.ps1 -Installer (Get-Item 'installer/Output/Glow-Setup-*.exe').FullName
 
       - name: Check upgrade from the original installer on the clean runner
-        if: github.event_name == 'workflow_dispatch' && inputs.test_legacy_upgrade
+        if: github.ref == 'refs/tags/v2.0.0' || (github.event_name == 'workflow_dispatch' && inputs.test_legacy_upgrade)
         shell: pwsh
         timeout-minutes: 8
         run: |
@@ -110,6 +113,7 @@ jobs:
         with:
           name: Glow ${{ steps.ver.outputs.version }}
           prerelease: ${{ steps.ver.outputs.prerelease }}
-          body_path: .github/release-notes.md
+          body_path: ${{ steps.ver.outputs.notes }}
           generate_release_notes: true
+          fail_on_unmatched_files: true
           files: installer/Output/*.exe

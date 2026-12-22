@@ -93,4 +93,6 @@ Keep [English](README.md) and [Russian](README.ru.md) documentation in sync. Upd
 
 The [release configuration](.github/release.yml) groups merged pull requests by the `enhancement`, `bug` and `documentation` labels, with a fallback for other changes. Use a PR title that makes sense in the changelog.
 
+Add version-specific notes in `.github/release-notes/X.Y.Z.md` before tagging. The workflow falls back to [the general download guide](.github/release-notes.md) if no matching file exists.
+
 Version tags such as `vX.Y.Z` trigger release automation. A suffix such as `-beta.1` denotes a prerelease and suppresses automatic checks on startup. Verify branch artifacts, upgrade behavior, both download names and the [distribution notes](docs/distribution.md) before publishing an approved release. An ordinary contribution needs no version tag.

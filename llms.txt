@@ -7,6 +7,7 @@ Glow targets Windows 10 and 11 x64. One group slider can adjust multiple compati
 ## Download and use
 
 - [Latest stable build](https://github.com/Yadek/glow/releases/latest) — Run Glow-Setup-x.y.z.exe to install, or launch Glow-x.y.z-portable.exe directly. Both include the runtime and save preferences in the current user's registry.
+- [Glow 2.0.0](https://github.com/Yadek/glow/releases/tag/v2.0.0) — Redesigned brightness panel, direct percentage entry and display rescan.
 - [English guide](README.md) — First use, features and comparison with other Windows brightness utilities.
 - [Русское руководство](README.ru.md) — Установка, управление яркостью и ночной режим.
 - [Alternative utilities](docs/research.md) — When to consider schedules, profiles or other controls beyond Glow's manual sliders.

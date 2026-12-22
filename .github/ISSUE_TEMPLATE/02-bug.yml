@@ -12,7 +12,7 @@ body:
     attributes:
       label: Glow version, installation type and Windows version
       description: For a local build, include the commit. Run winver to check Windows.
-      placeholder: Glow 1.2.1, installer, Windows 10 22H2
+      placeholder: Glow 2.0.0, installer, Windows 10 22H2
     validations:
       required: true
   - type: textarea

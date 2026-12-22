@@ -26,7 +26,7 @@ body:
     attributes:
       label: Glow and Windows versions
       description: Include your GPU and driver version if you know them.
-      placeholder: Glow 1.2.1 portable, Windows 11 24H2
+      placeholder: Glow 2.0.0 portable, Windows 11 24H2
     validations:
       required: true
   - type: dropdown

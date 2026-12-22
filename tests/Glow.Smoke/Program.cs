@@ -78,10 +78,10 @@ internal static class Program
                 Application.DoEvents();
                 Capture(popup, id + "-scroll");
                 Check(popup.VerticalScroll.Visible && !popup.HorizontalScroll.Visible && popup.Height <= 560, "vertical overflow");
-                using var settings = GlowDialog.Preferences("1.2.1", true, false, value => value, _ => { }, false);
+                using var settings = GlowDialog.Preferences("2.0.0", true, false, value => value, _ => { }, false);
                 settings.Show();
                 Capture(settings, id + "-settings");
-                using var update = GlowDialog.Notice(Strings.UpdateAvailable("v1.2.1"), Strings.InstallerNotice, true);
+                using var update = GlowDialog.Notice(Strings.UpdateAvailable("v2.0.0"), Strings.InstallerNotice, true);
                 update.Show();
                 Capture(update, id + "-update");
                 using var menu = new TrayMenu();

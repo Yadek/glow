@@ -1,6 +1,6 @@
 # Redesign verification
 
-[Application revision 2bce309](https://github.com/Yadek/glow/commit/2bce309) passed the [Windows build and installer tests](https://github.com/Yadek/glow/actions/runs/51125575379) and [WinForms checks](https://github.com/Yadek/glow/actions/runs/51125575402). This is a development build. The stable download still points to v1.2.1.
+[Application revision 2bce309](https://github.com/Yadek/glow/commit/2bce309) passed the [Windows build and installer tests](https://github.com/Yadek/glow/actions/runs/51125575379) and [WinForms checks](https://github.com/Yadek/glow/actions/runs/51125575402). These results cover the development build used for the screen review.
 
 ## Before and after
 
@@ -36,7 +36,7 @@ Both images are Windows captures at the same scale with two simulated monitors. 
 | [WinForms](../tests/Glow.Smoke) | Passed 28 combinations of English and Russian, light and dark, and 100/125/150/175/200/225/250% layout inputs. The harness switches to the warmth view and checks the footer text width. It exercises keyboard events, individual and group drags, direct entry, unedited focus loss, expansion, night switches, failure messages and persistence on hide. |
 | Contrast | Both surfaces checked against primary, secondary, warm and error text at 4.5:1 or above. Active scale contrast checked at 3:1 and primary button text at 4.5:1. These token checks cannot certify accessibility. |
 | Packaging | Windows x64 single-file publish and Inno Setup compilation passed. The runner installed Glow, checked legacy and current silent update arguments, autostart, saved state and uninstall while an unrelated process with the same filename survived. A second run started with the hash-verified published v1.2.1 installer, then upgraded and removed Glow. |
-| Package candidates | WinGet and Scoop files validated against their schemas. Chocolatey XML and PowerShell checked with a simulated installer. Release pins verified against GitHub and downloaded stable binaries. These packages target 1.2.1. |
+| Package candidates | WinGet and Scoop files validated against their schemas. Chocolatey XML and PowerShell checked with a simulated installer. Release pins verified against GitHub and downloaded stable binaries. This initial check covered 1.2.1. |
 
 ### Performance sample
 
@@ -57,7 +57,7 @@ ffmpeg -framerate 15 -i captures/frames/%03d.png -filter_complex "[0:v]split[a][
 - Use real Windows 10 and 11 desktops with mixed DPI, a moved taskbar and high contrast. Verify live DPI switches, Narrator navigation, focus order, pointer capture and reduced motion. The runner supplied scales to the panel without changing Windows display settings.
 - Compare requests to the monitor’s on-screen value with direct cables, a dock and a KVM. Check HDR, competing gamma utilities, hot-plug, sleep, unlock and a multi-GPU setup. Follow [the compatibility tests](compatibility.md).
 - Check UAC cancellation, the live end-to-end update prompt and interactive installation as a standard user entering a different administrator’s credentials. Inno Setup warns about mixing an elevated installer and per-user profile paths. The tests used a single administrator account.
-- Run each package manager in a disposable Windows environment before submission. No listings or release were published by these checks.
+- Run each package manager in a disposable Windows environment before submission. The checks do not submit any listings.
 
 ## Design review inputs
 

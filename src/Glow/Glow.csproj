@@ -11,7 +11,7 @@
 
     <AssemblyName>Glow</AssemblyName>
     <RootNamespace>Glow</RootNamespace>
-    <Version>1.2.1</Version>
+    <Version>2.0.0</Version>
     <Company>Glow</Company>
     <Product>Glow</Product>
     <Description>Control external monitor brightness over DDC/CI and per-monitor night mode from the Windows system tray.</Description>

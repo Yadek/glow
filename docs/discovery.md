@@ -42,9 +42,9 @@ gh api --method GET search/repositories \
 
 The previous About text described DDC/CI but omitted external monitors, the portable build and night mode. A topic search also found [brightness-control](https://github.com/topics/brightness-control) on Twinkle Tray and Lunar, [ddc-ci](https://github.com/topics/ddc-ci) on Monitorian and [external-monitor](https://github.com/topics/external-monitor) on MonitorControl. These are useful categories for browsing.
 
-## Suggested repository settings
+## Repository settings
 
-[Repository metadata](../.github/repository.json) holds the proposed fields. GitHub applies these across the repository. The [1280 × 640 preview](../assets/social-preview.png) is ready for the Social preview setting.
+[Repository metadata](../.github/repository.json) lists the About text, homepage and topics. GitHub applies these across the repository. The [1280 × 640 preview](../assets/social-preview.png) is ready for the Social preview setting.
 
 **About**
 
@@ -57,7 +57,7 @@ The previous About text described DDC/CI but omitted external monitors, the port
 ```text
 windows windows-10 windows-11 brightness brightness-control brightness-slider
 monitor-brightness external-monitor multi-monitor ddc-ci system-tray night-light
-portable-app csharp dotnet winforms
+portable-app csharp dotnet winforms monitor tray utility
 ```
 
 Keep competitor names in the comparison. The About field, topics and social preview are repository settings that need a separate check on GitHub after publication.

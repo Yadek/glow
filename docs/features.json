@@ -1,5 +1,6 @@
 {
   "name": "Glow",
+  "version": "2.0.0",
   "description": "Windows system tray utility for external monitor brightness over DDC/CI and per-display night mode.",
   "scope": "Source tree in this revision. Published builds can differ.",
   "repository": "https://github.com/Yadek/glow",

@@ -10,7 +10,7 @@ Drag one slider to dim every screen, or adjust just the bright one. Glow changes
 
 Free and open source for **Windows 10 and 11 x64**. Both downloads include .NET.
 
-The download opens the latest stable release. **This branch previews the redesign.** Version 1.2.1 still has the previous interface.
+[What’s new in Glow 2.0.0](https://github.com/Yadek/glow/releases/tag/v2.0.0)
 
 <p align="center">
   <img src="assets/screens/en-dark-200.png" width="46%" alt="Glow brightness sliders for all monitors, a Dell at 72% and an LG at 42%">
@@ -23,10 +23,10 @@ The download opens the latest stable release. **This branch previews the redesig
 ## Get started
 
 1. Open [Releases](https://github.com/Yadek/glow/releases/latest) and expand **Assets** if needed.
-2. Run **Glow-Setup-x.y.z.exe** to install, or save **Glow-x.y.z-portable.exe** and run it directly. Both save preferences in your Windows profile. [Read the 1.2.1 setup note](docs/faq.md#which-file-should-i-download) if you also use another program named Glow.
-3. Click Glow near the clock. Check the hidden tray icons if you don’t see it. On 1.2.1, choose **Each monitor separately** to show individual screens.
+2. Run **Glow-Setup-x.y.z.exe** to install, or save **Glow-x.y.z-portable.exe** and run it directly. Both save preferences in your Windows profile.
+3. Click Glow near the clock and drag the scale under the monitor you want to adjust. If you only see **All monitors**, click the heading to expand the list.
 
-## Using the new controls
+## Using Glow
 
 | To do this | In Glow |
 | --- | --- |
@@ -39,7 +39,7 @@ The download opens the latest stable release. **This branch previews the redesig
 
 ## If a control is missing
 
-**No brightness slider?** Enable DDC/CI in your monitor’s own menu. Press F5 in the new panel or restart Glow. Test a direct HDMI or DisplayPort cable if a dock, adapter or KVM is in the path. For a built-in laptop screen, try Windows brightness settings.
+**No brightness slider?** Enable DDC/CI in your monitor’s own menu. Press F5 in the panel or restart Glow. Test a direct HDMI or DisplayPort cable if a dock, adapter or KVM is in the path. For a built-in laptop screen, try Windows brightness settings.
 
 **No warmth?** Night mode uses graphics gamma ramps, so it can work without DDC/CI. HDR, Windows Night light and other color tools can interfere. Glow reapplies saved warmth when the PC wakes or you sign back in. The display controls whether its backlight setting persists.
 
