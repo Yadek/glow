@@ -15,7 +15,7 @@ internal static class GlowIcon
             Ink.Round(g, Theme.Contrast ? SystemColors.Window : Color.FromArgb(25, 27, 30),
                 new RectangleF(0, 0, size, size), size * .23f);
             var gold = Color.FromArgb(255, 202 - (int)(66 * phase), 101 - (int)(24 * phase));
-            Ink.Icon(g, Glyph.Mark, Theme.Contrast ? SystemColors.WindowText : gold,
+            Ink.Icon(g, Glyph.Monitor, Theme.Contrast ? SystemColors.WindowText : gold,
                 size * .06f, size * .04f, size * .88f);
         }
 

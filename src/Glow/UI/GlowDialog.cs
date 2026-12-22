@@ -7,9 +7,18 @@ internal sealed class GlowDialog : Form
 {
     private readonly List<Font> _faces = new();
     private const int W = 364;
+    private ActionButton? _updates;
+
+    internal void UpdateState(bool checking, string status)
+    {
+        if (_updates == null) return;
+        _updates.Text = status;
+        _updates.Enabled = !checking;
+    }
 
     private GlowDialog(string title)
     {
+        SuspendLayout();
         Text = title;
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -64,6 +73,7 @@ internal sealed class GlowDialog : Form
         }
         else
             form.AcceptButton = form.CancelButton = form.Button(Strings.Close, y, DialogResult.OK, true);
+        form.ResumeLayout(true);
         return form;
     }
 
@@ -90,8 +100,10 @@ internal sealed class GlowDialog : Form
         if (!motion) form.Line(Strings.MotionOff, 134, 24, 13);
         int y = motion ? 156 : 176;
         form.ClientSize = new(W, y + 56);
-        form.Button(checking ? Strings.Checking : Strings.CheckUpdates, y, DialogResult.Retry, false, 10, 206).Enabled = !checking;
+        form._updates = form.Button(Strings.CheckUpdates, y, DialogResult.Retry, false, 10, 206);
+        form.UpdateState(checking, checking ? Strings.Checking : Strings.CheckUpdates);
         form.CancelButton = form.Button(Strings.Close, y, DialogResult.Cancel, true);
+        form.ResumeLayout(true);
         return form;
     }
 

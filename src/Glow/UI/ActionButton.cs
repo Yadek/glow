@@ -6,6 +6,7 @@ namespace Glow.UI;
 internal sealed class ActionButton : Button
 {
     public Glyph? Symbol { get; init; }
+    public Glyph? Leading { get; init; }
     public bool Primary { get; init; }
     public bool Switch { get; init; }
     public bool? Selected { get; private set; }
@@ -63,7 +64,7 @@ internal sealed class ActionButton : Button
         bool active = Enabled && (_hot || _pressed);
         Color fg = !Enabled ? Theme.Secondary : active && Theme.Contrast ? SystemColors.HighlightText
             : Primary ? Theme.OnAccent : ForeColor;
-        Color bg = Primary ? _pressed ? Theme.Warm : Theme.Sun
+        Color bg = Primary ? _pressed ? Theme.Secondary : Theme.Bright
             : active ? _pressed ? Theme.Pressed : Theme.Hover : BackColor;
         if (bg != BackColor)
             Ink.Round(g, bg, ClientRectangle, s * 6);
@@ -73,7 +74,7 @@ internal sealed class ActionButton : Button
         if (Switch)
         {
             float x = Width / 2f - 18 * s;
-            Color rail = Selected == true ? Theme.Warm : Theme.Edge;
+            Color rail = Selected == true && Enabled ? Theme.Bright : Theme.Edge;
             Ink.Round(g, rail, new(x, 6 * s, 36 * s, 20 * s), 10 * s);
             if (Selected != true)
                 Ink.Round(g, BackColor, new(x + 1.5f * s, 7.5f * s, 33 * s, 17 * s), 9 * s);
@@ -88,6 +89,12 @@ internal sealed class ActionButton : Button
         else
         {
             Rectangle text = ClientRectangle;
+            if (Leading is Glyph leading)
+            {
+                Ink.Icon(g, leading, fg, 6 * s, 7 * s, 18 * s);
+                text.X = (int)(34 * s);
+                text.Width -= text.X;
+            }
             if (Symbol is Glyph glyph)
             {
                 bool single = string.IsNullOrEmpty(Text);
@@ -96,7 +103,7 @@ internal sealed class ActionButton : Button
                 if (!single) text.Width -= (int)(size + 4 * s);
             }
             TextRenderer.DrawText(g, Text, Font, text, fg, TextFormatFlags.VerticalCenter |
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine |
+                (Leading.HasValue ? TextFormatFlags.Left : TextFormatFlags.HorizontalCenter) | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine |
                 TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
         }
         if (Focused && ShowFocusCues)

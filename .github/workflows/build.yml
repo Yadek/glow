@@ -21,10 +21,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "8.0.x"
 
@@ -80,12 +80,21 @@ jobs:
         timeout-minutes: 8
         run: ./packaging/Test-Installer.ps1 -Installer (Get-Item 'installer/Output/Glow-Setup-*.exe').FullName
 
+      - name: Check upgrade from the original installer on the clean runner
+        if: github.ref == 'refs/heads/codex/glow-redesign'
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $old = Join-Path $env:RUNNER_TEMP 'Glow-Setup-1.2.1.exe'
+          Invoke-WebRequest 'https://github.com/Yadek/glow/releases/download/v1.2.1/Glow-Setup-1.2.1.exe' -OutFile $old
+          ./packaging/Test-Installer.ps1 -Installer (Get-Item 'installer/Output/Glow-Setup-*.exe').FullName -LegacyInstaller $old
+
       - name: Stage portable exe
         shell: pwsh
         run: Copy-Item publish/Glow.exe "installer/Output/Glow-${{ steps.ver.outputs.version }}-portable.exe"
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Glow-${{ steps.ver.outputs.version }}
           path: installer/Output/*.exe

@@ -20,7 +20,7 @@ internal sealed class TrayContext : ApplicationContext
     private System.Threading.Timer? _resumeRetry;
     private double _phase;
     private bool _checking;
-    private bool _closing;
+    private volatile bool _closing;
     private GlowDialog? _dialog;
 
     public TrayContext()
@@ -131,6 +131,7 @@ internal sealed class TrayContext : ApplicationContext
         if (_checking || _closing) return;
         _checking = true;
         _tray.Text = _menu.Updates.Text = Strings.Checking;
+        _dialog?.UpdateState(true, Strings.Checking);
         try
         {
             Updater.UpdateInfo? info;
@@ -150,6 +151,7 @@ internal sealed class TrayContext : ApplicationContext
                 return;
 
             _tray.Text = _menu.Updates.Text = Strings.Downloading;
+            _dialog?.UpdateState(true, Strings.Downloading);
             string? installer = await Updater.DownloadAsync(info);
             if (_closing) return;
             if (installer == null) { ShowNotice(Strings.UpdateDownloadFailed, Strings.RetryHint); return; }
@@ -169,6 +171,7 @@ internal sealed class TrayContext : ApplicationContext
             {
                 _tray.Text = Strings.TrayTooltip;
                 _menu.Updates.Text = Strings.CheckUpdates;
+                _dialog?.UpdateState(false, Strings.CheckUpdates);
             }
         }
     }
@@ -184,6 +187,7 @@ internal sealed class TrayContext : ApplicationContext
 
     private void DisplayChanged(object? sender, EventArgs e)
     {
+        if (_closing) return;
         _displays.Invalidate();
         NightMode.Reapply();
         Post(() => { if (_popup.Visible) _popup.Scan(false); });
@@ -191,14 +195,15 @@ internal sealed class TrayContext : ApplicationContext
 
     private void PowerChanged(object sender, PowerModeChangedEventArgs e)
     {
-        if (e.Mode != PowerModes.Resume) return;
+        if (_closing || e.Mode != PowerModes.Resume) return;
         DisplayChanged(sender, e);
         _resumeRetry?.Dispose();
-        _resumeRetry = new System.Threading.Timer(_ => NightMode.Reapply(), null, 3000, Timeout.Infinite);
+        _resumeRetry = new System.Threading.Timer(_ => Post(NightMode.Reapply), null, 3000, Timeout.Infinite);
     }
 
     private void SessionChanged(object sender, SessionSwitchEventArgs e)
     {
+        if (_closing) return;
         if (e.Reason is SessionSwitchReason.SessionUnlock or SessionSwitchReason.ConsoleConnect) NightMode.Reapply();
     }
 
@@ -217,9 +222,9 @@ internal sealed class TrayContext : ApplicationContext
         _dialog?.Close();
         _resumeRetry?.Dispose();
         NightMode.Flush();
-        NightMode.RestoreNeutral();
         try { await _displays.DisposeAsync().WaitAsync(TimeSpan.FromSeconds(2)); }
         catch (Exception e) { System.Diagnostics.Debug.WriteLine(e); }
+        NightMode.RestoreNeutral();
         ExitThread();
     }
 

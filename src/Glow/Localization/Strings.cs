@@ -26,6 +26,7 @@ public static class Strings
     public static string AllMonitors => Pick("All monitors", "Все мониторы");
     public static string Mixed => Pick("Mixed", "Разное");
     public static string NoDdcHint => Pick("Brightness unavailable. Check DDC/CI", "Яркость недоступна. Проверьте DDC/CI");
+    public static string NoResponse => Pick("No response", "Нет ответа");
     public static string WriteFailed => Pick("No response. Rescan displays.", "Нет ответа. Повторите поиск.");
     public static string EachMonitor => Pick("Show displays", "Развернуть");
     public static string Collapse => Pick("Hide displays", "Свернуть");

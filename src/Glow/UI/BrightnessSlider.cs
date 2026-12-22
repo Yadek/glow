@@ -4,6 +4,7 @@ namespace Glow.UI;
 
 internal sealed class BrightnessSlider : Control
 {
+    internal static int Style = 1;
     private int _value;
     private bool _hot;
     private bool _drag;
@@ -64,18 +65,36 @@ internal sealed class BrightnessSlider : Control
         Graphics g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         float unit = Height / 32f, x = End + Run * _value / 100, y = Height / 2f;
-        float h = (IsWarmth ? 4 : 8) * unit;
-        Color active = !Enabled || Muted ? Theme.Edge : IsWarmth ? Theme.Warm : Theme.Sun;
-        Ink.Round(g, Theme.Track, new(End - h / 2, y - h / 2, Run + h, h), h / 2);
-        Ink.Round(g, active, new(End - h / 2, y - h / 2, x - End + h, h), h / 2);
-        float radius = unit * ((IsWarmth ? 6 : 8) + (_drag ? -1 : _hot ? 1 : 0));
-        void Disc(Color color, float r)
+        float h = (_hot || _drag ? 7 : 6) * unit;
+        Color active = !Enabled || Muted ? Theme.Edge : IsWarmth ? Theme.Warm : Theme.Bright;
+        float thumb = (_drag ? 6 : _hot ? 5 : 4) * unit;
+        float gap = thumb / 2 + unit * 3;
+        float left = End - 3 * unit;
+        float right = Width - left;
+        if (Style == 0 || Theme.Contrast)
         {
-            using var brush = new SolidBrush(color);
-            g.FillEllipse(brush, x - r, y - r, 2 * r, 2 * r);
+            Ink.Round(g, active, new(left, y - h / 2, x - gap - left, h), h / 2);
+            Ink.Round(g, Theme.Track, new(x + gap, y - h / 2, right - x - gap, h), h / 2);
         }
-        Disc(BackColor, radius + 1.8f * unit);
-        Disc(Muted || !Enabled ? Theme.Secondary : Theme.Text, radius);
+        else
+        {
+            using var lit = new LinearGradientBrush(new PointF(left, 0), new PointF(Math.Max(x, left + 1), 0),
+                Muted ? Theme.Edge : Theme.IsDark ? Color.FromArgb(141, 146, 155) : Color.FromArgb(119, 124, 132), active);
+            using var unlit = new SolidBrush(Theme.Track);
+            using var pen = new Pen(lit, Math.Max(1f, 1.65f * unit)) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+            using var off = new Pen(unlit, pen.Width) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+            for (int i = 0; i <= 60; i++)
+            {
+                float px = End + Run * i / 60;
+                if (Math.Abs(px - x) < gap) continue;
+                float r = Style == 1 ? i % 6 == 0 ? 6.5f : 4 : 2 + i * .095f;
+                if (_hot || _drag) r += 1;
+                g.DrawLine(px < x ? pen : off, px, y - unit * r, px, y + unit * r);
+            }
+        }
+        float mark = (_drag ? 16 : _hot ? 20 : 18) * unit;
+        Ink.Round(g, !Enabled ? Theme.Secondary : Theme.Text,
+            new(x - thumb / 2, y - mark / 2, thumb, mark), thumb / 2);
         if (Focused && ShowFocusCues)
             ControlPaint.DrawFocusRectangle(g, Rectangle.Inflate(ClientRectangle, -1, -1), Theme.Focus, BackColor);
     }

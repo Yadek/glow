@@ -16,6 +16,7 @@ internal sealed partial class BrightnessPopup : Form
     private long _started;
     private long _lastHide = -1000;
     private int _generation;
+    private bool _nightPage;
     private bool _expanded = AppSettings.PopupExpanded;
     private float _scale = 1;
     private int _width;
@@ -48,6 +49,7 @@ internal sealed partial class BrightnessPopup : Form
         if (Environment.TickCount64 - _lastHide < 250) return;
         Theme.Refresh();
         var cursor = Cursor.Position;
+        _nightPage = false;
         _screen = Screen.FromPoint(cursor);
         SetScale(ScaleForPoint(cursor));
         Location = _screen.WorkingArea.Location;
@@ -71,7 +73,9 @@ internal sealed partial class BrightnessPopup : Form
     {
         if (!Visible) return;
         int generation = ++_generation;
-        if (force || _rows.Count > 0) Rebuild(Strings.Scanning);
+        _screen = Screen.FromControl(this);
+        SetScale(ScaleForPoint(new Point(_screen.Bounds.Left, _screen.Bounds.Top)));
+        if (force || _rows.Count > 0 || !Controls.ContainsKey("scanning")) Rebuild(Strings.Scanning);
         try
         {
             await _displays.RefreshAsync(force);
@@ -165,26 +169,26 @@ internal sealed partial class BrightnessPopup : Form
         ClearContent();
         AutoScroll = false;
         AutoScrollMinSize = Size.Empty;
-        BackColor = Theme.Background;
+        BackColor = Theme.Surface;
         var displays = _displays.Displays;
         bool loading = message == Strings.Scanning;
         if (message is null && displays.Count == 0) message = Strings.NoMonitors;
         bool master = displays.Count > 1;
-        int total = message != null ? (loading ? 128 : 176)
-            : 52 + 104 * (master ? 1 + (_expanded ? displays.Count : 0) : 1);
+        int groups = master ? 1 + (_expanded ? displays.Count : 0) : 1;
+        int total = message != null ? (loading ? 116 : 156) : 64 + 68 * groups;
         int height = S(total);
         bool scroll = height > limit.Height;
         ClientSize = new(Math.Min(S(352), limit.Width), Math.Min(height, limit.Height));
         _width = ClientSize.Width - (scroll ? Math.Max(S(18), SystemInformation.VerticalScrollBarWidth) : 0);
-        AddHeader(loading);
+
         if (message is not null) AddNotice(message, loading);
         else
         {
-            int y = 52;
+            int y = 4;
             if (master)
             {
                 AddGroup(null, y, Strings.AllMonitors);
-                y += 104;
+                y += 68;
             }
             if (!master || _expanded)
             {
@@ -195,15 +199,16 @@ internal sealed partial class BrightnessPopup : Form
                     string name = displays.Count(d => d.Name == display.Name) > 1
                         ? $"{i}. {display.Name}" : display.Name;
                     AddGroup(display, y, name);
-                    y += 104;
+                    y += 68;
                 }
             }
+            AddFooter(y + 4);
             SyncNight();
         }
         AutoScroll = scroll;
         if (scroll) AutoScrollMinSize = new(0, height);
         ResumeLayout(true);
-        var first = Controls.Find(focusExpander ? "expand" : "brightness", true).FirstOrDefault()
+        var first = Controls.Find(focusExpander ? "expand" : _nightPage ? "warmth" : "brightness", true).FirstOrDefault()
                     ?? Controls.Find("night", true).FirstOrDefault();
         ActiveControl = first;
         if (first != null && Visible) first.Focus();
@@ -217,6 +222,7 @@ internal sealed partial class BrightnessPopup : Form
         if (keyData == Keys.Escape)
         {
             if (_editor is not null) CloseEditor(false);
+            else if (_nightPage) SwitchPage();
             else Dismiss();
             return true;
         }

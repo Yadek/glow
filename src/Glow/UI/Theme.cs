@@ -47,18 +47,18 @@ internal static class Theme
     private static Color Pair(int dark, int light, Color system) =>
         Contrast ? system : Color.FromArgb(unchecked((int)0xFF000000) | (IsDark ? dark : light));
 
-    internal static Color Background => Pair(0x191B1E, 0xF5F6F7, SystemColors.Window);
-    internal static Color Surface => Pair(0x23262A, 0xFFFFFF, SystemColors.Window);
-    internal static Color Border => Pair(0x393D42, 0xDADDE0, SystemColors.WindowText);
+    internal static Color Background => Pair(0x191A1C, 0xF3F4F5, SystemColors.Window);
+    internal static Color Surface => Pair(0x202123, 0xFFFFFF, SystemColors.Window);
+    internal static Color Border => Pair(0x38393C, 0xDFE0E2, SystemColors.WindowText);
     internal static Color Text => Pair(0xF6F6F4, 0x191C20, SystemColors.WindowText);
     internal static Color Secondary => Pair(0xB9BFC6, 0x515A65, SystemColors.WindowText);
     internal static Color Hover => Pair(0x363A40, 0xE5E8EB, SystemColors.Highlight);
     internal static Color Pressed => Pair(0x41464C, 0xD6DADE, SystemColors.Highlight);
-    internal static Color Track => Pair(0x555B62, 0xCDD1D5, SystemColors.WindowText);
+    internal static Color Track => Pair(0x494B50, 0xD1D3D7, SystemColors.WindowText);
     internal static Color Edge => Pair(0x838991, 0x767D84, SystemColors.WindowText);
-    internal static Color Sun => Pair(0xFFCA65, 0xA95900, SystemColors.Highlight);
-    internal static Color Warm => Pair(0xFFAA7C, 0xAC431F, SystemColors.Highlight);
-    internal static Color OnAccent => Pair(0x211C15, 0xFFFFFF, SystemColors.HighlightText);
+    internal static Color Bright => Pair(0xF1F2F4, 0x222427, SystemColors.Highlight);
+    internal static Color Warm => Pair(0xECC797, 0x874A1C, SystemColors.Highlight);
+    internal static Color OnAccent => Pair(0x191A1C, 0xFFFFFF, SystemColors.HighlightText);
     internal static Color Error => Pair(0xFFAC99, 0xA32C14, SystemColors.WindowText);
 
     internal static bool MotionAllowed => !Contrast &&

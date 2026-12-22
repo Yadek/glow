@@ -50,7 +50,7 @@ internal sealed class TrayMenu : ContextMenuStrip
         protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
         {
             var r = e.ImageRectangle;
-            var color = Theme.Contrast && e.Item.Selected ? SystemColors.HighlightText : Theme.Sun;
+            var color = Theme.Contrast && e.Item.Selected ? SystemColors.HighlightText : Theme.Bright;
             if (e.Item is ToolStripMenuItem { CheckState: CheckState.Indeterminate })
             {
                 using var pen = new Pen(color, 2);

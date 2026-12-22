@@ -25,9 +25,9 @@ internal static class Program
             {
                 foreach (var fg in new[] { Theme.Text, Theme.Secondary, Theme.Warm, Theme.Error })
                     Check(Theme.Ratio(color, fg) >= 4.5, "text contrast");
-                Check(Theme.Ratio(color, Theme.Sun) >= 3, "slider contrast");
+                Check(Theme.Ratio(color, Theme.Bright) >= 3, "slider contrast");
             }
-            Check(Theme.Ratio(Theme.Sun, Theme.OnAccent) >= 4.5, "button contrast");
+            Check(Theme.Ratio(Theme.Bright, Theme.OnAccent) >= 4.5, "button contrast");
             foreach (string language in new[] { "en", "ru" })
             {
                 CultureInfo.CurrentUICulture = new(language);
@@ -46,7 +46,20 @@ internal static class Program
                     foreach (var panel in popup.Controls.OfType<Panel>())
                         foreach (Control c in panel.Controls)
                             Check(panel.ClientRectangle.Contains(c.Bounds), $"clipped {id} {percent} {c.Name} {c.Bounds}");
-                    Capture(popup, $"{id}-{percent}");
+                    foreach (var style in new[] { 0, 2, 1 })
+                    {
+                        BrightnessSlider.Style = style;
+                        Capture(popup, $"{id}-{percent}-{style}");
+                    }
+                    if (percent is 100 or 125 or 150 or 200)
+                    {
+                        ((ActionButton)popup.Controls.Find("page", true)[0]).PerformClick();
+                        Application.DoEvents();
+                        Check(popup.Controls.Find("warmth", true).Length == 3, "night page");
+                        Capture(popup, $"{id}-night-{percent}");
+                        ((ActionButton)popup.Controls.Find("page", true)[0]).PerformClick();
+                        Application.DoEvents();
+                    }
                 }
                 popup.SetScale(1.5f);
                 popup.LayoutContent(new(900, 850), Strings.Scanning);
@@ -127,9 +140,14 @@ internal static class Program
         Drag(1, 23, 18);
         Check(manager.Displays[0].Brightness!.Percent == 23 && Slider(2).Value == 42, "individual drag");
         for (int i = 0; i < 9; i++) Record();
+        Button("page").PerformClick();
+        Application.DoEvents();
+        for (int i = 0; i < 10; i++) Record();
         Button("night", 1).PerformClick();
         Check(NightMode.AllEnabled == true, "individual night");
         for (int i = 0; i < 10; i++) Record();
+        Button("page").PerformClick();
+        Application.DoEvents();
         Drag(0, 84, 19);
         Check(Slider(1).Value == 84 && Slider(2).Value == 84, "master drag");
         for (int i = 0; i < 14; i++) Record();
@@ -138,6 +156,9 @@ internal static class Program
         field.Text = "37";
         Invoke(field, "OnKeyDown", new KeyEventArgs(Keys.Enter));
         Check(first.Value == 37, "editable percentage");
+        Button("percent").PerformClick();
+        first.Focus();
+        Check(first.Value == 37, "leave unedited master without changing hardware");
         Button("expand").PerformClick();
         Application.DoEvents();
         Check(!AppSettings.PopupExpanded && popup.Controls.Find("brightness", true).Length == 1, "collapsed");

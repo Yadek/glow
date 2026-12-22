@@ -2,7 +2,7 @@ using System.Drawing.Drawing2D;
 
 namespace Glow.UI;
 
-internal enum Glyph { Mark, Sun, Moon, Refresh, Settings, Up, Down, Check, Close }
+internal enum Glyph { Monitor, Pair, Sun, Moon, Refresh, Settings, Up, Down, Check, Forward, Back }
 
 internal static class Ink
 {
@@ -27,7 +27,6 @@ internal static class Ink
         g.TranslateTransform(x, y);
         g.ScaleTransform(side / 24f, side / 24f);
         using var pen = new Pen(color, 1.85f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
-        using var fill = new SolidBrush(color);
 
         void Rays(int n, float r, float length)
         {
@@ -35,19 +34,39 @@ internal static class Ink
             {
                 double angle = i * Math.PI / 4;
                 float dx = (float)Math.Cos(angle), dy = -(float)Math.Sin(angle);
-                float cy = glyph == Glyph.Mark ? 15 : 12;
+                const float cy = 12;
                 g.DrawLine(pen, 12 + dx * r, cy + dy * r, 12 + dx * (r + length), cy + dy * (r + length));
             }
         }
 
         switch (glyph)
         {
-            case Glyph.Mark:
-                pen.Width = 2.35f;
-                Rays(5, 8.6f, 2);
-                g.FillPie(fill, 6, 9, 12, 12, 180, 180);
-                pen.Width = 2.7f;
-                g.DrawLine(pen, 4, 19, 20, 19);
+            case Glyph.Pair:
+            case Glyph.Monitor:
+                bool pair = glyph == Glyph.Pair;
+                float top = pair ? 3 : 4;
+                float left = pair ? 6 : 2;
+                float bottom = pair ? 15 : 17;
+                using (var shape = new GraphicsPath())
+                {
+                    shape.AddArc(left, top, 4, 4, 180, 90);
+                    shape.AddArc(18, top, 4, 4, 270, 90);
+                    shape.AddArc(18, bottom - 4, 4, 4, 0, 90);
+                    shape.AddArc(left, bottom - 4, 4, 4, 90, 90);
+                    shape.CloseFigure();
+                    g.DrawPath(pen, shape);
+                }
+                if (pair)
+                {
+                    g.DrawLine(pen, 2, 8, 2, 17);
+                    g.DrawArc(pen, 2, 15, 4, 4, 90, 90);
+                    g.DrawLine(pen, 4, 19, 17, 19);
+                }
+                else
+                {
+                    g.DrawLine(pen, 12, 17, 12, 21);
+                    g.DrawLine(pen, 8, 21, 16, 21);
+                }
                 break;
             case Glyph.Sun:
                 g.DrawEllipse(pen, 7.25f, 7.25f, 9.5f, 9.5f);
@@ -89,9 +108,10 @@ internal static class Ink
             case Glyph.Check:
                 g.DrawLines(pen, new Point[] { new(4, 12), new(10, 18), new(20, 6) });
                 break;
-            case Glyph.Close:
-                g.DrawLine(pen, 5, 5, 19, 19);
-                g.DrawLine(pen, 5, 19, 19, 5);
+            case Glyph.Forward:
+            case Glyph.Back:
+                int dx = glyph == Glyph.Forward ? 3 : -3;
+                g.DrawLines(pen, new Point[] { new(12 - dx, 5), new(12 + dx, 12), new(12 - dx, 19) });
                 break;
         }
         g.Restore(state);
