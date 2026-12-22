@@ -1,19 +1,13 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
-  <!-- Glow — minimalist tray logo: white "glow" on a black rounded square -->
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1c1c1e"/>
-      <stop offset="1" stop-color="#000000"/>
-    </linearGradient>
-  </defs>
-  <rect x="0" y="0" width="256" height="256" rx="56" ry="56" fill="url(#bg)"/>
-  <text x="128" y="132"
-        font-family="Segoe UI, Helvetica, Arial, sans-serif"
-        font-size="92"
-        font-weight="700"
-        letter-spacing="-2"
-        fill="#ffffff"
-        text-anchor="middle"
-        dominant-baseline="central">glow</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Glow — a display from dark to light</title>
+  <rect x="3" y="24" width="250" height="174" rx="33" fill="#121315" stroke="#74767a" stroke-width="4"/>
+  <rect x="72" y="215" width="112" height="18" rx="9" fill="#292b2e" stroke="#929599" stroke-width="4"/>
+  <g fill="#f7f8fa">
+    <rect x="28" y="48" width="6" height="126" rx="3" opacity=".36"/>
+    <rect x="48" y="48" width="9" height="126" rx="4.5" opacity=".50"/>
+    <rect x="71" y="48" width="12" height="126" rx="6" opacity=".63"/>
+    <rect x="97" y="48" width="16" height="126" rx="8" opacity=".76"/>
+    <rect x="127" y="48" width="22" height="126" rx="9" opacity=".9"/>
+    <path d="M170 48h43a16 16 0 0 1 16 16v94a16 16 0 0 1-16 16h-43a8 8 0 0 1-8-8V56a8 8 0 0 1 8-8Z"/>
+  </g>
 </svg>

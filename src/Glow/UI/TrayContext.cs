@@ -47,6 +47,7 @@ internal sealed class TrayContext : ApplicationContext
         _menu.Settings.Click += (_, _) => ShowSettings();
         _menu.Updates.Click += async (_, _) => await CheckAsync(true);
         _menu.Quit.Click += (_, _) => Quit();
+        GlowIcon.Refresh();
         _tray = new NotifyIcon
         {
             Icon = GlowIcon.Create(_iconSize), Text = Strings.TrayTooltip, Visible = true, ContextMenuStrip = _menu
@@ -89,6 +90,7 @@ internal sealed class TrayContext : ApplicationContext
 
     private void ResetAnimation()
     {
+        GlowIcon.Refresh();
         _animation.Enabled = AppSettings.AnimateTrayIcon && Theme.MotionAllowed;
         if (!_animation.Enabled) SetIcon(GlowIcon.Create(_iconSize));
     }

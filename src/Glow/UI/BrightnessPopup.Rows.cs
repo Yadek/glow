@@ -66,7 +66,7 @@ internal sealed partial class BrightnessPopup
         Controls.Add(footer);
         footer.Controls.Add(new Panel { BackColor = Theme.Border, Bounds = new(0, 0, _width, 1) });
         string destination = _nightPage ? Strings.Title : Strings.NightLight;
-        int buttonWidth = Math.Min(S(158), _width - S(160));
+        int buttonWidth = Math.Min(S(_nightPage ? 112 : 166), _width - S(_nightPage ? 236 : 168));
         var page = Add(footer, new ActionButton
         {
             Name = "page", Text = destination, ForeColor = Theme.Text, Font = Face(14, true),
@@ -81,7 +81,7 @@ internal sealed partial class BrightnessPopup
         }
         else
         {
-            var label = Caption(footer, Strings.NightLight, new(_width - S(204), S(12), S(110), S(32)), Theme.Warm, 13);
+            var label = Caption(footer, Strings.NightLight, new(_width - S(222), S(12), S(118), S(32)), Theme.Warm, 13);
             label.TextAlign = ContentAlignment.MiddleRight;
         }
         footer.Controls.Add(new Panel { BackColor = Theme.Border, Bounds = new(_width - S(92), S(18), 1, S(20)) });
@@ -129,7 +129,7 @@ internal sealed partial class BrightnessPopup
                 Name = "expand", Leading = Glyph.Pair, Symbol = _expanded ? Glyph.Up : Glyph.Down,
                 Text = name, ForeColor = Theme.Text, Font = Face(14, true),
                 AccessibleName = $"{name}, {(_expanded ? Strings.Collapse : Strings.EachMonitor)}"
-            }, new(S(12), S(4), S(166), S(32)), _expanded ? Strings.Collapse : Strings.EachMonitor);
+            }, new(S(12), S(4), Math.Min(S(160), _width - S(_nightPage ? 136 : 90)), S(32)), _expanded ? Strings.Collapse : Strings.EachMonitor);
             expand.Click += (_, _) =>
             {
                 _expanded = !_expanded;

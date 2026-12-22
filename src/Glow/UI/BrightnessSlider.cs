@@ -4,7 +4,7 @@ namespace Glow.UI;
 
 internal sealed class BrightnessSlider : Control
 {
-    internal static int Style = 1;
+    private int _pointer;
     private int _value;
     private bool _hot;
     private bool _drag;
@@ -71,7 +71,7 @@ internal sealed class BrightnessSlider : Control
         float gap = thumb / 2 + unit * 3;
         float left = End - 3 * unit;
         float right = Width - left;
-        if (Style == 0 || Theme.Contrast)
+        if (Theme.Contrast)
         {
             Ink.Round(g, active, new(left, y - h / 2, x - gap - left, h), h / 2);
             Ink.Round(g, Theme.Track, new(x + gap, y - h / 2, right - x - gap, h), h / 2);
@@ -87,12 +87,17 @@ internal sealed class BrightnessSlider : Control
             {
                 float px = End + Run * i / 60;
                 if (Math.Abs(px - x) < gap) continue;
-                float r = Style == 1 ? i % 6 == 0 ? 6.5f : 4 : 2 + i * .095f;
-                if (_hot || _drag) r += 1;
+                // Give precision feedback locally without a background animation loop.
+                float r = 2 + i * .095f;
+                if ((_hot || _drag) && Theme.Animate)
+                {
+                    float proximity = Math.Max(0, 1 - Math.Abs(_pointer - px) / (unit * 32));
+                    r += 3 * proximity * proximity;
+                }
                 g.DrawLine(px < x ? pen : off, px, y - unit * r, px, y + unit * r);
             }
         }
-        float mark = (_drag ? 16 : _hot ? 20 : 18) * unit;
+        float mark = (_drag ? 23 : _hot ? 22 : 20) * unit;
         Ink.Round(g, !Enabled ? Theme.Secondary : Theme.Text,
             new(x - thumb / 2, y - mark / 2, thumb, mark), thumb / 2);
         if (Focused && ShowFocusCues)
@@ -142,7 +147,9 @@ internal sealed class BrightnessSlider : Control
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
+        _pointer = e.X;
         if (_drag) Value = At(e.X);
+        if (Theme.Animate) Invalidate();
     }
     protected override void OnMouseUp(MouseEventArgs e)
     {

@@ -99,7 +99,11 @@ internal sealed class ActionButton : Button
             {
                 bool single = string.IsNullOrEmpty(Text);
                 float size = (single ? 18 : 15) * s;
-                Ink.Icon(g, glyph, fg, single ? (Width - size) / 2 : Width - size - 6 * s, (Height - size) / 2, size);
+                float iconX = single ? (Width - size) / 2 : Width - size - 6 * s;
+                if (!single && Leading != null)
+                    iconX = Math.Min(iconX, text.X + TextRenderer.MeasureText(g, Text, Font, Size.Empty,
+                        TextFormatFlags.NoPadding).Width + 8 * s);
+                Ink.Icon(g, glyph, fg, iconX, (Height - size) / 2, size);
                 if (!single) text.Width -= (int)(size + 4 * s);
             }
             TextRenderer.DrawText(g, Text, Font, text, fg, TextFormatFlags.VerticalCenter |

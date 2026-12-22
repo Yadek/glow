@@ -15,6 +15,7 @@ internal static class Theme
 
     internal static void Refresh()
     {
+        Animate = MotionAllowed;
         bool dark = false;
         int? accent = null;
         try
@@ -61,6 +62,7 @@ internal static class Theme
     internal static Color OnAccent => Pair(0x191A1C, 0xFFFFFF, SystemColors.HighlightText);
     internal static Color Error => Pair(0xFFAC99, 0xA32C14, SystemColors.WindowText);
 
+    internal static bool Animate { get; private set; }
     internal static bool MotionAllowed => !Contrast &&
         SystemParametersInfo(0x1042 /* SPI_GETCLIENTAREAANIMATION */, 0, out bool enabled, 0) && enabled;
 

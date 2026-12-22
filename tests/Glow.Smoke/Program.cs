@@ -46,16 +46,14 @@ internal static class Program
                     foreach (var panel in popup.Controls.OfType<Panel>())
                         foreach (Control c in panel.Controls)
                             Check(panel.ClientRectangle.Contains(c.Bounds), $"clipped {id} {percent} {c.Name} {c.Bounds}");
-                    foreach (var style in new[] { 0, 2, 1 })
-                    {
-                        BrightnessSlider.Style = style;
-                        Capture(popup, $"{id}-{percent}-{style}");
-                    }
-                    if (percent is 100 or 125 or 150 or 200)
+                    Capture(popup, $"{id}-{percent}");
                     {
                         ((ActionButton)popup.Controls.Find("page", true)[0]).PerformClick();
                         Application.DoEvents();
                         Check(popup.Controls.Find("warmth", true).Length == 3, "night page");
+                        var footer = popup.Controls.OfType<Panel>().Last();
+                        var label = footer.Controls.OfType<Label>().Single();
+                        Check(label.PreferredWidth <= label.Width, $"night caption {language} {percent}");
                         Capture(popup, $"{id}-night-{percent}");
                         ((ActionButton)popup.Controls.Find("page", true)[0]).PerformClick();
                         Application.DoEvents();
@@ -94,6 +92,13 @@ internal static class Program
                 Capture(menu, id + "-menu");
                 menu.Close();
             }
+        }
+        GlowIcon.Refresh();
+        foreach (int side in new[] {16, 20, 24, 32, 40})
+        {
+            using var icon = GlowIcon.Create(side);
+            using var image = icon.ToBitmap();
+            image.Save($"captures/tray-{side}.png", ImageFormat.Png);
         }
         Console.WriteLine("Passed 28 layout variants, contrast, dialogs, menu, loading, errors, empty and scrolling.");
         Exercise();
@@ -136,7 +141,7 @@ internal static class Program
                 if (i == steps) Invoke(slider, "OnMouseUp", args);
             }
         }
-        Record();
+        for (int i = 0; i < 10; i++) Record();
         Drag(1, 23, 18);
         Check(manager.Displays[0].Brightness!.Percent == 23 && Slider(2).Value == 42, "individual drag");
         for (int i = 0; i < 9; i++) Record();
@@ -151,6 +156,7 @@ internal static class Program
         Drag(0, 84, 19);
         Check(Slider(1).Value == 84 && Slider(2).Value == 84, "master drag");
         for (int i = 0; i < 14; i++) Record();
+        first = Slider(1);
         Button("percent", 1).PerformClick();
         var field = first.Parent!.Controls.OfType<TextBox>().Single();
         field.Text = "37";
@@ -163,6 +169,10 @@ internal static class Program
         Application.DoEvents();
         Check(!AppSettings.PopupExpanded && popup.Controls.Find("brightness", true).Length == 1, "collapsed");
         Capture(popup, "compact");
+        manager.Displays[0].Brightness!.Fail();
+        Application.DoEvents();
+        Check(Button("expand").Text == Strings.NoResponse, "collapsed failure");
+        Capture(popup, "compact-failure");
         Slider(0).Value = 65;
         Check(manager.Displays.All(d => d.Brightness?.Percent == 65), "hidden targets");
         Button("expand").PerformClick();
