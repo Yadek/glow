@@ -1,17 +1,17 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 
 PackageIdentifier: Yadek.Glow
-PackageVersion: 1.2.1
+PackageVersion: 2.0.0
 InstallerType: inno
 Scope: machine
 InstallerSwitches:
   Custom: /GLOWUPDATE=0 /MERGETASKS="!autostart,!desktopicon"
 UpgradeBehavior: install
 ProductCode: '{B7A1F2C0-9E3D-4A7B-8C21-5F0E3A9D1C44}_is1'
-ReleaseDate: 2026-08-11
+ReleaseDate: 2026-12-22
 Installers:
 - Architecture: x64
-  InstallerUrl: https://github.com/Yadek/glow/releases/download/v1.2.1/Glow-Setup-1.2.1.exe
-  InstallerSha256: F2E8FBB8630144884B73D20DA6D97B7B6139E06188078F32D19C47A41B373780
+  InstallerUrl: https://github.com/Yadek/glow/releases/download/v2.0.0/Glow-Setup-2.0.0.exe
+  InstallerSha256: D188655E61B8DCAE18DE39C47C4907865E6583299DFB8EB94A91418C2F2868E2
 ManifestType: installer
 ManifestVersion: 1.28.0

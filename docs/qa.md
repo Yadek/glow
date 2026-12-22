@@ -1,6 +1,10 @@
-# Redesign verification
+# Glow 2.0.0 verification
 
-[Application revision 2bce309](https://github.com/Yadek/glow/commit/2bce309) passed the [Windows build and installer tests](https://github.com/Yadek/glow/actions/runs/51125575379) and [WinForms checks](https://github.com/Yadek/glow/actions/runs/51125575402). These results cover the development build used for the screen review.
+[Glow 2.0.0](https://github.com/Yadek/glow/releases/tag/v2.0.0) · [Windows build and upgrade](https://github.com/Yadek/glow/actions/runs/51131529440) · [Windows UI](https://github.com/Yadek/glow/actions/runs/51129941909)
+
+The Windows build tested fresh setup, an upgrade from the original **1.2.1** installer, startup preferences, relaunch and removal. The UI tests ran at the [same commit](https://github.com/Yadek/glow/commit/bb6ea347d732c72f6a38e5651fd18a1f1177629a) with simulated displays.
+
+Both public EXEs matched the [published hashes](distribution.md#verify-the-release). In separate console tests, the update check from 1.2.1 found `Glow-Setup-2.0.0.exe` through GitHub’s live stable endpoint. The 2.0.0 check returned no further update. The tests queried release metadata and did not interact with UAC.
 
 ## Before and after
 
@@ -36,11 +40,11 @@ Both images are Windows captures at the same scale with two simulated monitors. 
 | [WinForms](../tests/Glow.Smoke) | Passed 28 combinations of English and Russian, light and dark, and 100/125/150/175/200/225/250% layout inputs. The harness switches to the warmth view and checks the footer text width. It exercises keyboard events, individual and group drags, direct entry, unedited focus loss, expansion, night switches, failure messages and persistence on hide. |
 | Contrast | Both surfaces checked against primary, secondary, warm and error text at 4.5:1 or above. Active scale contrast checked at 3:1 and primary button text at 4.5:1. These token checks cannot certify accessibility. |
 | Packaging | Windows x64 single-file publish and Inno Setup compilation passed. The runner installed Glow, checked legacy and current silent update arguments, autostart, saved state and uninstall while an unrelated process with the same filename survived. A second run started with the hash-verified published v1.2.1 installer, then upgraded and removed Glow. |
-| Package candidates | WinGet and Scoop files validated against their schemas. Chocolatey XML and PowerShell checked with a simulated installer. Release pins verified against GitHub and downloaded stable binaries. This initial check covered 1.2.1. |
+| Package candidates | WinGet and Scoop files validated against their schemas. Chocolatey XML and PowerShell checked with a simulated installer. Release pins verified against GitHub and downloaded stable binaries. The current candidates target 2.0.0. |
 
 ### Performance sample
 
-The test launched the installed branch executable with default settings, waited 21 seconds and sampled the process for 10 seconds. Windows reported 0.00 ms of new CPU time in that interval, a 100.07 MiB working set and 42.16 MiB private bytes at the end. [Measurement code](../packaging/Test-Installer.ps1). This single idle measurement has limited timer resolution. It does not characterize startup, dragging, animation or a real display driver.
+The test launched the installed 2.0.0 executable with default settings, waited 21 seconds and sampled the process for 10.00 seconds. Windows reported 0.00 ms of new CPU time in that interval, a 124.55 MiB working set and 52.55 MiB of private bytes at the end. [Measurement code](../packaging/Test-Installer.ps1). This single idle measurement has limited timer resolution. It does not characterize startup, dragging, animation or a real display driver.
 
 ## Capture method
 

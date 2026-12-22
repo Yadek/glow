@@ -1,6 +1,6 @@
 # Distributing Glow on Windows
 
-[GitHub Releases](https://github.com/Yadek/glow/releases/latest) is the download source. The [package files](../packaging) are local candidates for **[v1.2.1](https://github.com/Yadek/glow/releases/tag/v1.2.1)**. They install that release, which predates the redesign. No package or directory listing is implied by these files. Obtain maintainer approval before any submission.
+[GitHub Releases](https://github.com/Yadek/glow/releases/latest) is the download source. The [package files](../packaging) are local candidates for **[v2.0.0](https://github.com/Yadek/glow/releases/tag/v2.0.0)**. No package or directory listing is implied by these files. Obtain maintainer approval before any submission.
 
 ## Choose a channel
 
@@ -13,7 +13,7 @@
 | AlternativeTo and open-source directories | Listing text and comparison below | Check existing entries by repository URL and prepare real screenshots of the submitted version. |
 | Awesome Windows | System Utilities | Wait for eligibility and human review. |
 
-**Before distributing the redesign**, refresh the pins after its stable release. The [v1.2.1 installer](https://github.com/Yadek/glow/blob/v1.2.1/installer/glow.iss) force-closes processes named `Glow.exe`, including unrelated tools, and launches Glow even on a silent install. Test that version only in a clean VM. Prefer the revised installer for public package submissions.
+The WinGet and Chocolatey packages use silent setup. Launch Glow from Start after installation. Scoop installs the portable app and adds a Glow Brightness shortcut.
 
 ## Verify the release
 
@@ -23,14 +23,14 @@ From the repository root, run PowerShell 7. The [checker](../packaging/Test-Rele
 pwsh -File ./packaging/Test-Release.ps1
 ```
 
-| File | SHA-256 verified from v1.2.1 |
+| File | SHA-256 verified from v2.0.0 |
 | --- | --- |
-| [Glow-Setup-1.2.1.exe](https://github.com/Yadek/glow/releases/download/v1.2.1/Glow-Setup-1.2.1.exe) | `f2e8fbb8630144884b73d20da6d97b7b6139e06188078f32d19c47a41b373780` |
-| [Glow-1.2.1-portable.exe](https://github.com/Yadek/glow/releases/download/v1.2.1/Glow-1.2.1-portable.exe) | `594707135214b4297d34131ab7646c0df6e794ad83d22943bb82308112586fdb` |
+| [Glow-Setup-2.0.0.exe](https://github.com/Yadek/glow/releases/download/v2.0.0/Glow-Setup-2.0.0.exe) | `d188655e61b8dcae18de39c47c4907865e6583299dfb8eb94a91418c2f2868e2` |
+| [Glow-2.0.0-portable.exe](https://github.com/Yadek/glow/releases/download/v2.0.0/Glow-2.0.0-portable.exe) | `817f57214419b0409d8b9032e6927920bf52903f9451bbd39946e5c6464494e8` |
 
 For each new stable version, update all three WinGet files, the Scoop manifest, the Chocolatey specification and install script, and this table. Check the release date, versioned links, display name, publisher, Inno AppId and uninstall key against a Windows installation. Hash the final uploaded bytes after signing. Always use version-specific downloads for packages.
 
-## Test the installer from this branch
+## Test the installer
 
 Compile [the installer](../CONTRIBUTING.md#package-locally) on Windows. Run [the smoke test](../packaging/Test-Installer.ps1) as administrator on a **fresh disposable Windows VM**. It installs and uninstalls software and writes test values to the current user's registry.
 
@@ -38,7 +38,7 @@ Compile [the installer](../CONTRIBUTING.md#package-locally) on Windows. Run [the
 ./packaging/Test-Installer.ps1 -Installer (Get-Item 'installer/Output/Glow-Setup-*.exe').FullName
 ```
 
-The test keeps an unrelated `Glow.exe` alive, checks initial setup, repeats setup with the legacy updater arguments, and checks startup preferences, relaunch and uninstall. For an actual upgrade from v1.2.1 with its original uninstall log, supply the path to the verified old Setup file as `-LegacyInstaller` on a clean runner. The build workflow offers this as an optional manual check.
+The test keeps an unrelated `Glow.exe` alive, checks initial setup, repeats setup with the legacy updater arguments, and checks startup preferences, relaunch and uninstall. For an actual upgrade from v1.2.1 with its original uninstall log, supply the path to the verified old Setup file as `-LegacyInstaller` on a clean runner. The [2.0.0 release build](https://github.com/Yadek/glow/actions/runs/51131529440) ran this test. It is also available on manual runs. The [1.2.1 installer](https://github.com/Yadek/glow/blob/v1.2.1/installer/glow.iss) force-closes processes named `Glow.exe`, including unrelated tools. Only test it on a clean disposable machine.
 
 The [revised installer](../installer/glow.iss) accepts `/GLOWUPDATE=1` for a silent in-app update and `/GLOWUPDATE=0` for silent package installs and upgrades. Without that switch, silent setup relaunches if the target executable already existed, for compatibility with older updaters. Silent setup leaves the startup value unchanged.
 
@@ -58,7 +58,7 @@ winget list --name Glow
 winget uninstall --manifest .\packaging\winget --silent
 ```
 
-Confirm Apps & Features identifies Glow by its Inno product code. When eligible, the proposed upstream directory is `manifests/y/Yadek/Glow/1.2.1/`. Check for duplicate IDs and pending requests before preparing a single-version change.
+Confirm Apps & Features identifies Glow by its Inno product code. When eligible, the proposed upstream directory is `manifests/y/Yadek/Glow/2.0.0/`. Check for duplicate IDs and pending requests before preparing a single-version change.
 
 ### Scoop Extras
 
@@ -80,12 +80,12 @@ Use an elevated shell in a clean VM with Chocolatey installed. The [install scri
 ```powershell
 Push-Location .\packaging\chocolatey
 choco pack .\glow-brightness.nuspec --output-directory "$env:TEMP"
-choco install glow-brightness --source "$env:TEMP" --version 1.2.1 -y
+choco install glow-brightness --source "$env:TEMP" --version 2.0.0 -y
 choco uninstall glow-brightness -y
 Pop-Location
 ```
 
-Check for leftover program files, the uninstall entry and any startup value. Add a public package source link once the recipe is available on the default branch. Review [moderation requirements](https://docs.chocolatey.org/en-us/community-repository/moderation/) before submission.
+Check for leftover program files, the uninstall entry and any startup value. Check the [package source](../packaging/chocolatey) and versioned download link. Review [moderation requirements](https://docs.chocolatey.org/en-us/community-repository/moderation/) before submission.
 
 ## Listing material
 
@@ -113,7 +113,7 @@ Check for leftover program files, the uninstall entry and any startup value. Add
 
 Use the first two description paragraphs for the Store listing. List the category as Utilities & tools, and add “Requires a DDC/CI-compatible monitor for hardware brightness” under system requirements. Keep the portable download choice in directory listings.
 
-Use the [MSI/EXE submission route](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements) with the offline x64 installer. Neither v1.2.1 EXE has an embedded Authenticode signature. Microsoft requires trusted code signing for the installer and its PE payloads. Verify these first, reserve an available name, prepare accurate privacy disclosures and real screenshots, and use an immutable versioned HTTPS URL for each release. Test `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /GLOWUPDATE=0` on the signed build. An EXE submission uses Partner Center fields and does not require an MSIX manifest.
+Use the [MSI/EXE submission route](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements) with the offline x64 installer. Neither v2.0.0 EXE has an embedded Authenticode signature. Microsoft requires trusted code signing for the installer and its PE payloads. Verify these first, reserve an available name, prepare accurate privacy disclosures and real screenshots, and use an immutable versioned HTTPS URL for each release. Test `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /GLOWUPDATE=0` on the signed build. An EXE submission uses Partner Center fields and does not require an MSIX manifest.
 
 ### Directories
 
